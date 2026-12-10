@@ -109,7 +109,8 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Окно выбора карт (`CHOOSE_CARDS`/`CHOOSE_TARGETS` вне доски, например поиск в библиотеке): список `li[data-eligible="true"] > button[data-card-id]`
   (выбираемые = `pendingAction.cardOptions`, идут первыми) и `li[data-eligible="false"]` (= `pendingAction.contextCards`, серые). Зона карт: `"library"` и т. п.
   Невыбираемые `li` без `data-card-id`, имя только в `aria-label`. Штатный поиск сайта: только по имени и типу, только при >8 выбираемых.
-  Если поиск берёт не любую карту, `content.js` ставит `html.esh-lib-search`, CSS обводит выбираемые жёлтым (`S.partialLibrarySearch()`, v0.4.2).
+  Если поиск берёт не любую карту, `content.js` ставит `html.esh-lib-search`, CSS обводит выбираемые зелёным (`S.partialLibrarySearch()`, v0.4.2/0.4.4).
+  Сайт игнорирует клик по невыбранной карте, когда выбрано `max`; `deck-search.js` (click в capture на document) сначала кликает самую раннюю выбранную (`aria-pressed="true"`), снимая её, и выбор меняется (v0.4.4).
 - Клиент сам шлёт `GAME_ATTACH` → `REFRESH` → `REFRESHED` (обновление тикета), состояние при этом не приходит.
 
 ## Тестирование вдвоём

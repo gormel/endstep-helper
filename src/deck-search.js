@@ -1,7 +1,8 @@
 // Search field in the card-choice modal while searching the library: filters the list by name,
 // type and, when the server sent it, oracle text. Both eligible cards (cardOptions) and the greyed-out
 // rest of the library (contextCards) are filtered. The site's own field (by name/type, shown only for
-// more than 8 eligible cards) is hidden while ours is shown.
+// more than 8 eligible cards) is hidden while ours is shown. A click on an eligible card with a full
+// selection replaces the oldest selected card.
 // DOM (GameView, component Nu): li[data-eligible="true"] > button[data-card-id] and
 // li[data-eligible="false"][aria-label="<name> — not eligible"], inside ul[role=list]
 // (several zones: section[data-zone-group] inside div[role=group]).
@@ -93,9 +94,31 @@ window.EndstepDeckSearch = (() => {
     requestAnimationFrame(() => { queued = false; apply(); });
   }
 
+  // When the selection is full, a click on another eligible card swaps it in: the site ignores such a click,
+  // so we first click the oldest selected card (React's onClick toggles it off), then the click goes on as usual.
+  let order = [];
+  function onClick(e) {
+    const btn = e.target.closest?.('li[data-eligible="true"] > button[data-card-id]');
+    if (!btn || !cards()) return;
+    const list = btn.closest('[role="group"]') || btn.closest('ul');
+    const pressed = [...list.querySelectorAll('li[data-eligible="true"] > button[aria-pressed="true"]')];
+    const id = btn.getAttribute('data-card-id');
+    if (btn.getAttribute('aria-pressed') === 'true') { order = order.filter((x) => x !== id); return; }
+    const max = S.state.pendingAction.max ?? 1;
+    if (pressed.length >= max && max > 0) {
+      const ids = pressed.map((b) => b.getAttribute('data-card-id'));
+      order = order.filter((x) => ids.includes(x));
+      const oldest = order[0] ?? ids[0];
+      pressed.find((b) => b.getAttribute('data-card-id') === oldest)?.click();
+      order = order.filter((x) => x !== oldest);
+    }
+    order.push(id);
+  }
+
   function init(state) {
     S = state;
     S.subscribe(schedule);
+    document.addEventListener('click', onClick, true);
     const start = () => new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   }
