@@ -1,7 +1,9 @@
-// Isolated-world content script: receives messages from hook.js and drives the panel.
+// Isolated-world content script: receives messages from hook.js and drives the panel and the bug log.
 (() => {
   const S = window.EndstepState;
   const P = window.EndstepPanel;
+  const R = window.EndstepRecorder;
+  R.init(S);
   window.EndstepZonePrompt.init(S);
 
   window.addEventListener('message', (e) => {
@@ -9,18 +11,24 @@
     const d = e.data;
     if (!d || d.__endstepHelper !== true) return;
     S.onMessage(d.dir, d.msg);
+    R.onMessage(d.dir, d.msg);
   });
 
   let queued = false;
-  S.subscribe(() => {
+  const redraw = () => {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; P.render(S); });
-  });
+    requestAnimationFrame(() => { queued = false; P.render(S, R); });
+  };
+  S.subscribe(redraw);
+  R.subscribe(redraw);
 
-  // Alt+H hides/shows the panel.
+  // Alt+H hides/shows the panel, Alt+L saves the bug log, Alt+M marks the current moment in it.
   window.addEventListener('keydown', (e) => {
-    if (e.altKey && e.code === 'KeyH') { e.preventDefault(); P.toggle(); }
+    if (!e.altKey) return;
+    if (e.code === 'KeyH') { e.preventDefault(); P.toggle(); }
+    if (e.code === 'KeyL') { e.preventDefault(); R.download(); }
+    if (e.code === 'KeyM') { e.preventDefault(); if (R.mark()) P.flash('Marked in the log'); }
   });
 
   // Highlight hand cards the server says are playable (DOM: [data-hand-card-id]).

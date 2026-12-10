@@ -1,20 +1,38 @@
 {
   "manifest_version": 3,
   "name": "Endstep Helper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Interface improvements and an in-game helper for endstep.cc",
   "content_scripts": [
     {
-      "matches": ["https://endstep.cc/*"],
-      "js": ["src/hook.js"],
+      "matches": [
+        "https://endstep.cc/*"
+      ],
+      "js": [
+        "src/hook.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://endstep.cc/*"],
-      "js": ["src/state.js", "src/panel.js", "src/zone-prompt.js", "src/content.js"],
-      "css": ["src/panel.css"],
+      "matches": [
+        "https://endstep.cc/*"
+      ],
+      "js": [
+        "src/state.js",
+        "src/recorder.js",
+        "src/panel.js",
+        "src/zone-prompt.js",
+        "src/content.js"
+      ],
+      "css": [
+        "src/panel.css"
+      ],
       "run_at": "document_start"
     }
+  ],
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
   ]
 }

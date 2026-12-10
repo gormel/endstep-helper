@@ -9,6 +9,7 @@
 window.EndstepState = (() => {
   let state = null;
   let matchId = null;
+  let myId = null; // remembered once known: before the deal both hands are empty
   const events = [];
   const listeners = new Set();
 
@@ -26,6 +27,7 @@ window.EndstepState = (() => {
   function onMessage(dir, m) {
     if (m.matchId && m.matchId !== matchId) {
       matchId = m.matchId;
+      myId = null;
       events.length = 0;
     }
     if (dir === 'in' && m.type === 'GAME_STATE') {
@@ -50,18 +52,27 @@ window.EndstepState = (() => {
     get state() { return state; },
     get events() { return events; },
     get matchId() { return matchId; },
+    // The viewer is the player who holds visible cards in hand (the opponent's come as faceDown).
+    myId() {
+      if (!state) return myId;
+      const p = (state.players || []).find((x) => (x.hand || []).some((c) => !c.faceDown));
+      if (p) myId = String(p.id);
+      return myId;
+    },
     me() {
-      if (!state) return null;
-      // The viewer is the player whose hand is not hidden.
-      return state.players.find((p) => (p.hand || []).every((c) => !c.faceDown)) || state.players[0];
+      const id = api.myId();
+      return (state && id != null && state.players.find((p) => String(p.id) === id)) || null;
     },
     opponents() {
       const me = api.me();
       return state ? state.players.filter((p) => p !== me) : [];
     },
+    // True only when the server is waiting for this player to act or pass
+    // (priorityPlayerId alone also points at a player during mulligans and other choices).
     hasPriority() {
-      const me = api.me();
-      return !!(state && me && String(state.priorityPlayerId) === String(me.id));
+      const id = api.myId();
+      return !!(state && id != null && state.pendingAction?.type === 'PRIORITY'
+        && String(state.priorityPlayerId) === id);
     },
     // Cards the server currently lets me play (from pendingAction.cardOptions).
     playable() {

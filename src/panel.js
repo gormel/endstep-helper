@@ -19,6 +19,7 @@ window.EndstepPanel = (() => {
       root.hidden = true;
       document.body.appendChild(root);
       body = root.querySelector('.esh-body');
+      body.addEventListener('click', onBodyClick);
       document.addEventListener('mousedown', (e) => {
         if (open && !root.contains(e.target) && !btn?.contains(e.target)) setOpen(false);
       }, true);
@@ -85,6 +86,35 @@ window.EndstepPanel = (() => {
 
   function toggle() { mount(); setOpen(!open); }
 
+  // Bug log block: entry count, anomalies, save (Alt+L) and mark (Alt+M) buttons.
+  let flashText = '', flashTimer = 0;
+  function logBlock(R) {
+    if (!R) return '';
+    return `<div class="esh-log">
+      <span class="esh-small">Log: ${R.count} entries</span>
+      ${R.anomalies ? `<span class="esh-warn">${R.anomalies} anomal${R.anomalies === 1 ? 'y' : 'ies'}</span>` : ''}
+      <button type="button" data-esh="save" title="Alt+L">Save log</button>
+      <button type="button" data-esh="mark" title="Alt+M">Mark</button>
+    </div>${flashText ? `<div class="esh-flash">${esc(flashText)}</div>` : ''}`;
+  }
+
+  function onBodyClick(e) {
+    const b = e.target.closest('button[data-esh]');
+    if (!b || !lastArgs) return;
+    const R = lastArgs[1];
+    if (b.dataset.esh === 'save') R?.download();
+    if (b.dataset.esh === 'mark' && R?.mark()) flash('Marked in the log');
+  }
+
+  // Short message under the log block; also pulses the menu button when the dropdown is closed.
+  function flash(text) {
+    flashText = text;
+    btn?.classList.add('esh-pulse');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { flashText = ''; btn?.classList.remove('esh-pulse'); if (lastArgs) render(...lastArgs); }, 2000);
+    if (lastArgs) render(...lastArgs);
+  }
+
   function playerBlock(p, label) {
     const gy = (p.graveyard || []).map((c) => c.name);
     const ex = (p.exile || []).map((c) => c.name);
@@ -96,12 +126,14 @@ window.EndstepPanel = (() => {
     </div>`;
   }
 
-  function render(S) {
+  let lastArgs = null;
+  function render(S, R) {
+    lastArgs = [S, R];
     mount();
     if (!body) return;
     const st = S.state;
     btn?.classList.toggle('esh-has-prio', !!(st && S.hasPriority()));
-    if (!st) { body.innerHTML = '<div class="esh-small">Waiting for a game…</div>'; return; }
+    if (!st) { body.innerHTML = '<div class="esh-small">Waiting for a game…</div>' + logBlock(R); return; }
     const me = S.me();
     const lands = (me?.battlefield || []).filter((c) => c.types?.includes('Land'));
     const untapped = lands.filter((c) => !c.tapped).length;
@@ -117,8 +149,9 @@ window.EndstepPanel = (() => {
       ${playable.length ? `<div class="esh-sec">Playable now</div><ul>${playable.map((c) => `<li>${esc(c.name)} <span class="esh-small">${esc(c.manaCost || '')}</span></li>`).join('')}</ul>` : ''}
       ${st.stack?.length ? `<div class="esh-sec">Stack</div><ul>${st.stack.map((s) => `<li>${esc(s.sourceCard?.name || s.name || '?')}</li>`).join('')}</ul>` : ''}
       <div class="esh-sec">Events</div>
-      <ul class="esh-events">${evs.map((e) => `<li><span class="esh-small">${esc(e.type)}</span> ${esc(e.text)}</li>`).join('')}</ul>`;
+      <ul class="esh-events">${evs.map((e) => `<li><span class="esh-small">${esc(e.type)}</span> ${esc(e.text)}</li>`).join('')}</ul>
+      ${logBlock(R)}`;
   }
 
-  return { render, toggle };
+  return { render, toggle, flash };
 })();

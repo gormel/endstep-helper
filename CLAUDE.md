@@ -44,7 +44,7 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
 `keywords[]`, `oracleText`, `attachedCards[]`, `isAttacking`, `isBlocking`, `hasSummoningSickness`, `isCommander`, `isCompanion`.
 
 `pendingAction` — что сейчас решает игрок: `{type, message, promptVersion, min, max, cardOptions[], stringOptions[], sourceCardName, contextType}`.
-Типы: `PRIORITY` (cardOptions = что можно сыграть), `MULLIGAN` (stringOptions "Keep 7"/"Mulligan"), `CHOOSE_TARGETS`.
+Типы: `PRIORITY` (cardOptions = что можно сыграть), `MULLIGAN` (stringOptions "Keep 7"/"Mulligan"), `CHOOSE_TARGETS`, `PAY_MANA`, `CHOOSE_CARDS`.
 `YES_NO` — вопрос да/нет: кнопки подписаны `stringOptions[0..1]` или «Yes»/«No», ответ `YES {stringValue}` либо `YES`/`NO`;
 рисуются в `[data-zone="decision-surface"] .wr-ds-actions` (горячие клавиши 1/2). Командир в команд-зону (Forge, из исходников):
 CR 903.9a — SBA, карта уже на кладбище/в изгнании, текст «<имя>: If a commander is in a graveyard or in exile … may put it into the command zone.»;
@@ -54,6 +54,7 @@ CR 903.9b — замещение при уходе в руку/библиоте�
 - `PASS_PRIORITY` (+ `autoPass: "passUntil"`, `autoPassUntil: {mode: "prevEndStep"|"none", startTurn, startPhase}`)
 - `PLAY_CARD {cardId, autoPassAfter}`
 - `CHOOSE_TARGETS {targets: [cardId]}`
+- `AUTO_PAY`, `KEEP_HAND {keepHand}`, `YES {stringValue}` (выбор play/draw)
 - `SET_PHASE_STOPS {phaseStopsMyTurn[], phaseStopsOppTurn[], autoPassUntil}`
 - `SET_AUTO_YIELDS {autoYieldAbilityKeys[], triggerAccept[], triggerDecline[], autoYieldsDisabled}`
 
@@ -62,16 +63,18 @@ CR 903.9b — замещение при уходе в руку/библиоте�
 wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card-slot`, `card-slot-tapped`.
 Атрибуты: `data-hand-card-id`, `data-card-id`, `data-castable`, `data-tapped`, `data-zone`, `data-zone-count`,
 `data-player-anchor`, `data-life-anchor`, `data-stack-item-id`, `data-testid`.
-Горячие клавиши сайта: Space — pass/confirm, Ctrl+Z — undo; Enter — старт в лобби.
+Горячие клавиши сайта: Space — pass/confirm, Ctrl+Z — undo, A — auto pay, E/B/R — авто-пас (end of turn / before my turn / action or end step); Enter — старт в лобби.
 
 ## Устройство расширения
 - `src/hook.js` — MAIN world, `document_start`: оборачивает `window.WebSocket` и `send`, шлёт игровые сообщения через
   `window.postMessage({__endstepHelper:true, dir, msg})`.
-- `src/state.js` — `window.EndstepState`: снимок + дельты + события; `me()`, `opponents()`, `hasPriority()`, `playable()`.
+- `src/state.js` — `window.EndstepState`: снимок + дельты + события; `myId()`, `me()`, `opponents()`, `hasPriority()`, `playable()`.
+- `src/recorder.js` — `window.EndstepRecorder`: журнал для багов (см. ниже).
 - `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
   Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
-- `src/content.js` — связка, подсветка `.esh-playable` на картах руки.
+- `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M.
+- `tools/log-timeline.js` — печать сохранённого журнала хронологией.
 
 ## Как исследовать и тестировать
 - Играть в `vs Bot` (Forge AI): лобби → выбор колоды (есть «scepter chunt», Modern) → Begin.
@@ -84,6 +87,32 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - На `/game/*` шапки нет. Верх экрана — строка `aside.wr-rail-right > div.flex.justify-end` с кнопкой `aria-label="Enter fullscreen"` (в полноэкранном режиме `Exit fullscreen`).
 - Кнопка «Menu» игры (`[data-testid="board-menu-trigger"]`) стоит посреди поля, на краю зоны `zone-battlefield`, а не вверху.
 - Маршрут меняется без перезагрузки (React Router), поэтому вставленные элементы надо переставлять по MutationObserver.
+
+## Панель решения и приоритет (проверено 10.12.2026)
+- Панель решения: `[data-zone="decision-surface"]` (`.wr-ds-active`, при срочности `data-urgent="true"`), кнопки в `.wr-ds-actions`.
+  Кнопка паса: текст `PASS PRIORITY` (во время отправки `PASSING…`). Пока решает соперник: текст `WAITING <имя> is deciding.`, кнопок нет.
+- Счётчик хода: `.wr-turn-chip`, текст `YOUR TURN`/`OPP TURN` + `T<n>` + имя.
+- Карты руки: `[data-hand-card-id]`, имя в `img[alt]`; `data-castable` не учитывает ману.
+- Пока резолвится заклинание и выбирает игрок, сервер ставит `priorityPlayerId` = тот, кто выбирает; второму приходит `pendingAction: null`.
+  Проверено: Mind Rot (выбирает цель) и инстант неактивного игрока в чужой ход (выбирает кастер). В обоих случаях сайт показывает WAITING, кнопки паса нет.
+- Клиент сам шлёт `GAME_ATTACH` → `REFRESH` → `REFRESHED` (обновление тикета), состояние при этом не приходит.
+
+## Тестирование вдвоём
+- vs Bot не годится для проверки выборов соперника: Forge AI решает мгновенно.
+- Practice-стол (vs bot) поддерживает Cheats: spawn в руку, draw, add mana.
+- Вход «Play as a guest» даёт временный аккаунт. Стол из «Open a table» по умолчанию Private с инвайт-кодом (вход: «Have an invite code?» на главной).
+  Схема: гость во встроенном браузере хостит, аккаунт gormel в Chrome заходит по коду.
+
+## Журнал для багов (src/recorder.js, с версии 0.2.0)
+- `hook.js` пересылает все сообщения сокета, кроме PING/PONG/LISTS_*/LOBBY_UPDATE, полностью; ключи с ticket/token/session и т. п. заменяются на `[redacted]`.
+- Записи: `in`/`out` (сообщения, копия на момент записи: `state.js` мутирует payload GAME_STATE), `ws` (open/close),
+  `dom` (текст и кнопки панели решения, `.wr-turn-chip`), `input` (клавиши и клики на экране игры, не в чате), `anomaly`, `mark`, `note`.
+- Аномалия (через 400 мс после изменения, чтобы не ловить кадр задержки): кнопка паса при `pendingAction.type !== 'PRIORITY'`
+  или при чужом `priorityPlayerId`; WAITING при моём приоритете. В аномалию и отметку входит снимок state и HTML панели.
+- Хранение: `chrome.storage.local` (`eshlogIndex` + куски `eshlog:<matchId>:<n>` по 200 записей), последние 5 партий; Alt+L сохраняет JSON, Alt+M ставит отметку.
+- Разбор: `node tools/log-timeline.js файл.json [--all] [--from s] [--to s]`.
+- Объём: около 75 КБ на ход, партия — единицы МБ (поэтому `unlimitedStorage`).
+- `me()`/`hasPriority()` исправлены: «я» запоминается по первой руке с открытыми картами; приоритет = мой `priorityPlayerId` и `pendingAction.type === 'PRIORITY'`.
 
 ## Снимок кода клиента (`game-src/`)
 - `game-src/` — снимок фронта endstep.cc (index.html + все JS/CSS-чанки, 10.12.2026), только для чтения кода сайта.
