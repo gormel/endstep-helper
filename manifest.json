@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Endstep Helper",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Interface improvements and an in-game helper for endstep.cc",
   "content_scripts": [
     {
@@ -24,6 +24,7 @@
         "src/panel.js",
         "src/zone-prompt.js",
         "src/board-menu.js",
+        "src/deck-search.js",
         "src/content.js"
       ],
       "css": [

@@ -43,3 +43,9 @@ html.esh-lib-search li[data-eligible="true"] > button[data-card-id] { outline: 2
 #esh-panel .esh-log button:disabled { opacity: .6; cursor: default; }
 #esh-panel .esh-warn { color: #ff8a5c; font-weight: 600; }
 #esh-panel .esh-flash { margin-top: 4px; color: #5fd16b; }
+/* Library search field in the card-choice modal (src/deck-search.js). */
+.esh-deck-search { position: relative; }
+.esh-deck-search input { padding-right: 64px; }
+.esh-ds-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; opacity: .6; pointer-events: none; }
+.esh-ds-hidden { display: none !important; }
+html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or type"] { display: none !important; }

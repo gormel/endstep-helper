@@ -78,6 +78,8 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Sign out» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
   Первый клик — «Click again to sign out», второй — `POST /api/auth/logout` (cookie-сессия, без bearer, как у сайта) и переход на `/`.
   Штатный Sign out сайта есть только в меню аватара в шапке, а на `/game/*` шапки нет.
+- `src/deck-search.js` — `window.EndstepDeckSearch`: строка поиска `.esh-deck-search` в окне выбора при поиске в библиотеке (по имени, типам и `oracleText`, если он есть у карт в `cardOptions`/`contextCards`).
+  Скрывает лишние `li` классом `.esh-ds-hidden`; штатное поле сайта (`aria-label="Search cards by name or type"`, есть только при >8 выбираемых) прячется под `html.esh-deck-search-on`. Следит за DOM через MutationObserver (childList).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
@@ -106,6 +108,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Проверено: Mind Rot (выбирает цель) и инстант неактивного игрока в чужой ход (выбирает кастер). В обоих случаях сайт показывает WAITING, кнопки паса нет.
 - Окно выбора карт (`CHOOSE_CARDS`/`CHOOSE_TARGETS` вне доски, например поиск в библиотеке): список `li[data-eligible="true"] > button[data-card-id]`
   (выбираемые = `pendingAction.cardOptions`, идут первыми) и `li[data-eligible="false"]` (= `pendingAction.contextCards`, серые). Зона карт: `"library"` и т. п.
+  Невыбираемые `li` без `data-card-id`, имя только в `aria-label`. Штатный поиск сайта: только по имени и типу, только при >8 выбираемых.
   Если поиск берёт не любую карту, `content.js` ставит `html.esh-lib-search`, CSS обводит выбираемые жёлтым (`S.partialLibrarySearch()`, v0.4.2).
 - Клиент сам шлёт `GAME_ATTACH` → `REFRESH` → `REFRESHED` (обновление тикета), состояние при этом не приходит.
 

@@ -6,6 +6,7 @@
   R.init(S);
   window.EndstepZonePrompt.init(S);
   window.EndstepBoardMenu.init();
+  window.EndstepDeckSearch.init(S);
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
