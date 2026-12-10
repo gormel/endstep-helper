@@ -1,0 +1,79 @@
+# Endstep Helper — контекст проекта
+
+Chrome-расширение (Manifest V3) для https://endstep.cc: улучшения интерфейса и помощник в игре.
+Репозиторий: https://github.com/gormel/endstep-helper (public), ветка `main`, локально `C:\Users\Tyulen\Documents\git\endstep-helper`.
+Аккаунт сайта и GitHub: `gormel`.
+
+## Правило честной игры
+Помощник использует только то, что сервер уже отдаёт игроку. Скрытую информацию (рука соперника, порядок библиотеки) не добываем.
+Сервер её и не шлёт: рука соперника приходит как `"Hidden card"`, `faceDown: true`.
+
+## Сайт endstep.cc
+- Клиент для Magic: The Gathering (неофициальный фан-проект), правила считает движок **Forge** на сервере.
+- Фронт: React + React Router, сборка Vite/rolldown, бандлы в `/assets/*-<hash>.js` (имена хэшируются, меняются при деплое).
+  Код слегка минифицирован, читается. Полезные чанки: `useWebSocket-*.js` (протокол), `api-*.js`.
+- Глобалы страницы: `Howler`, `gsap`, `__REACT_DEVTOOLS_GLOBAL_HOOK__`; стора в `window` нет.
+- REST: `/api/auth/me`, `/api/decks`, `/api/folders`, `/api/lobbies`, `/api/queue`, `/api/friends`, `/api/tournaments/*`, `/api/ranked-draft`.
+- localStorage: префиксы `endstep:*` и `wr-*` (настройки доски, phase stops, auto-yield, размеры).
+- Маршруты: `/` (лобби), `/lobby/<uuid>`, `/game/<matchId>`.
+- Режимы: Constructed, Commander, Sealed, Draft, vs Bot (Forge AI), Momir, Freeplay, Forgetful Fish.
+
+## Протокол WebSocket `/ws` (JSON, protocolVersion 1)
+Конверт: `{type, matchId?, seq?, protocolVersion, timestamp, source:"engine", payload}`.
+
+Служебные: `HELLO`/`HELLO_SNAPSHOT`, `PING`/`PONG`, `VIEW`, `LISTS_INTEREST`/`LISTS_CHANGED`, `LOBBY_UPDATE`, `MOVE`,
+`REAUTH`/`REAUTH_OK`, `SPECTATORS`, `SEAT_PRESENCE`, `SERVER_SHUTDOWN`, `CLIENT_RELOAD`.
+Подключение к игре: out `GAME_ATTACH` → in `GAME_ATTACH_TICKET` → out `GAME_ATTACH_STATE` → in `ATTACHED` → in `GAME_STATE`.
+
+Входящие игровые:
+- `GAME_STATE` — полный снимок. `payload`: `phase`, `step` (MAIN1, BEGIN_COMBAT, DECLARE_ATTACKERS, END_STEP…),
+  `turnNumber` (строка), `activePlayerId`, `priorityPlayerId`, `players[]`, `stack[]`, `pendingAction`,
+  `stormCount`, `matchScore`, `cheatsEnabled`, `isDay/isNight`, `sequenceNumber`, `priorityPromptVersion`.
+- `GAME_DELTA` — `payload: {baseSeq, stateHash, hashV, patch: {state: {...частичное}}, pendingAction}`. Мержим глубоко.
+- `GAME_EVENT` — `payload.type`: CARD_ZONE_CHANGE, SHUFFLE, COIN_FLIP, GAME_STARTED, HAND_KEPT, ADD_LOG, HAND_SETTLED,
+  TURN_BEGAN, TURN_PHASE, LAND_PLAYED, PLAYER_LIFE_CHANGED, ABILITY_ACTIVATED, TRIGGER_FIRED, EFFECT_REPLACED,
+  SPELL_RESOLVED, SPELL_REMOVED_FROM_STACK, ATTACKERS_DECLARED, COMBAT_ENDED; есть `message`, `playerName`, `phase`.
+- Также `GAME_OVER`, `GAME_GONE`, `ACTION_ERROR`, `ACTION_REFUSED`, `RESYNC`/`REFRESHED`.
+
+Игрок (`players[]`): `id` ("0"/"1"), `name`, `life`, `hand[]`, `handSize`, `librarySize`, `battlefield[]`, `graveyard[]`,
+`exile[]`, `commandZone`, `manaPool`, `poisonCounters`, `energyCounters`, `commanderDamage`, `commanderTax`, `hasMonarch`…
+Своего игрока определяем по руке без `faceDown`.
+
+Карта: `id` (число, совпадает с `data-hand-card-id`), `name`, `zone`, `ownerId`, `controllerId`, `tapped`, `faceDown`,
+`isToken`, `power`, `toughness`, `damage`, `types[]`, `subtypes[]`, `counters{}`, `manaCost` ("{1}{U}"), `cmc`, `color`,
+`keywords[]`, `oracleText`, `attachedCards[]`, `isAttacking`, `isBlocking`, `hasSummoningSickness`, `isCommander`, `isCompanion`.
+
+`pendingAction` — что сейчас решает игрок: `{type, message, promptVersion, min, max, cardOptions[], stringOptions[], sourceCardName, contextType}`.
+Типы: `PRIORITY` (cardOptions = что можно сыграть), `MULLIGAN` (stringOptions "Keep 7"/"Mulligan"), `CHOOSE_TARGETS`.
+
+Исходящие `GAME_ACTION` (`payload.type`, всегда `matchId`, `actionId` (uuid), `promptVersion`):
+- `PASS_PRIORITY` (+ `autoPass: "passUntil"`, `autoPassUntil: {mode: "prevEndStep"|"none", startTurn, startPhase}`)
+- `PLAY_CARD {cardId, autoPassAfter}`
+- `CHOOSE_TARGETS {targets: [cardId]}`
+- `SET_PHASE_STOPS {phaseStopsMyTurn[], phaseStopsOppTurn[], autoPassUntil}`
+- `SET_AUTO_YIELDS {autoYieldAbilityKeys[], triggerAccept[], triggerDecline[], autoYieldsDisabled}`
+
+## DOM-якоря игрового экрана
+Классы `wr-*` (wr-game-grid, wr-rail-left/right, wr-phase-bar, wr-hand-card, wr-bf-tile, wr-turn-chip, wr-priority-badge,
+wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card-slot`, `card-slot-tapped`.
+Атрибуты: `data-hand-card-id`, `data-card-id`, `data-castable`, `data-tapped`, `data-zone`, `data-zone-count`,
+`data-player-anchor`, `data-life-anchor`, `data-stack-item-id`, `data-testid`.
+Горячие клавиши сайта: Space — pass/confirm, Ctrl+Z — undo; Enter — старт в лобби.
+
+## Устройство расширения
+- `src/hook.js` — MAIN world, `document_start`: оборачивает `window.WebSocket` и `send`, шлёт игровые сообщения через
+  `window.postMessage({__endstepHelper:true, dir, msg})`.
+- `src/state.js` — `window.EndstepState`: снимок + дельты + события; `me()`, `opponents()`, `hasPriority()`, `playable()`.
+- `src/panel.js` + `panel.css` — перетаскиваемая панель (Alt+H), только видимая игроку информация.
+- `src/content.js` — связка, подсветка `.esh-playable` на картах руки.
+
+## Как исследовать и тестировать
+- Играть в `vs Bot` (Forge AI): лобби → выбор колоды (есть «scepter chunt», Modern) → Begin.
+- В Claude-in-Chrome вывод JS-инструмента режет «сырые» дампы (фильтр cookie/base64): извлекать регулярками и формой объектов, а не печатать файлы целиком.
+- Быстрая проверка без установки: вставить код state.js в страницу и прогнать по логу, собранному хуком `WebSocket.prototype.send`.
+- Проверка синтаксиса: `node -e "new Function(fs.readFileSync(f,'utf8'))"` по файлам `src/`.
+
+## Идеи / TODO
+- Подсказки по ходу на основе `pendingAction` и видимой доски; авто-действия через штатные `GAME_ACTION`.
+- Учёт маны (земли без tapped + manaPool) против `manaCost` карт из `playable()`.
+- История партий / статистика.
