@@ -3,6 +3,7 @@
 //   in  GAME_STATE  {matchId, seq, payload: {phase, step, turnNumber, activePlayerId,
 //                    priorityPlayerId, players[], stack[], pendingAction, ...}}
 //   in  GAME_DELTA  {payload: {baseSeq, stateHash, patch: {state: {...partial}}, pendingAction}}
+//   in  ATTACH      {payload: {matchId, fromSeq, headSeq, frames: [GAME_STATE ...]}} after a reconnect
 //   in  GAME_EVENT  {payload: {type: TURN_PHASE | LAND_PLAYED | CARD_ZONE_CHANGE | ...}}
 //   out GAME_ACTION {payload: {type: PASS_PRIORITY | PLAY_CARD | CHOOSE_TARGETS | ..., promptVersion}}
 // The opponent's hand arrives as "Hidden card" placeholders: only handSize is real.
@@ -25,6 +26,11 @@ window.EndstepState = (() => {
   function emit() { for (const fn of listeners) fn(api); }
 
   function onMessage(dir, m) {
+    // On (re)attach the server replays the game as ATTACH {matchId, fromSeq, headSeq, frames: [GAME_STATE | ...]}.
+    if (dir === 'in' && m.type === 'ATTACH' && Array.isArray(m.payload?.frames)) {
+      for (const f of m.payload.frames) if (f && typeof f === 'object') onMessage(dir, f);
+      return;
+    }
     if (m.matchId && m.matchId !== matchId) {
       matchId = m.matchId;
       myId = null;

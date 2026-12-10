@@ -24,6 +24,8 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
 Служебные: `HELLO`/`HELLO_SNAPSHOT`, `PING`/`PONG`, `VIEW`, `LISTS_INTEREST`/`LISTS_CHANGED`, `LOBBY_UPDATE`, `MOVE`,
 `REAUTH`/`REAUTH_OK`, `SPECTATORS`, `SEAT_PRESENCE`, `SERVER_SHUTDOWN`, `CLIENT_RELOAD`.
 Подключение к игре: out `GAME_ATTACH` → in `GAME_ATTACH_TICKET` → out `GAME_ATTACH_STATE` → in `ATTACHED` → in `GAME_STATE`.
+При переподключении (проверено 10.12.2026) снимок приходит внутри `in ATTACH {matchId, fromSeq, headSeq, frames: [GAME_STATE {…, viewerSeat}]}`; `state.js` разворачивает `frames`.
+Перед этим `in MOVE {to, cell, host, origin, ticket}`.
 
 Входящие игровые:
 - `GAME_STATE` — полный снимок. `payload`: `phase`, `step` (MAIN1, BEGIN_COMBAT, DECLARE_ATTACKERS, END_STEP…),
@@ -85,6 +87,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Вид как у штатного выбранного: CSS повторяет наклон `.combat-stage` (`rotate(5deg) translateY(-5px)`) и тень `.frame-attacker` на `.wr-bf-lift > div`, ромбы `.corner-ornaments` копируются от взведённого (`data-esh-orn`).
   Счётчик в панели решения (`span.sr-only` «N selected» + соседний `span` с числом) считает только выбор сайта; модуль меняет `nodeValue` этих текстовых узлов (не заменяет узлы, чтобы обновления React доходили) и следит за `characterData`.
   После клика по цели повторяем для каждого «существо → цель» синтетическими `el.click()` (React их принимает). Повторный клик по взведённому — снять его, взводится следующий из выбранных.
+- `src/auto-pass.js` — `window.EndstepAutoPass`: тоггл «Auto Pass» под чипом Hold Priority (`[data-testid="hold-priority-chip"]`, его обёртка `div.@container.mt-2`; наш блок `[data-esh-autopass]` сразу после неё, классы скопированы с чипа).
+  Включён (`chrome.storage.local` `eshAutoPass`) → в ход соперника при моём `PRIORITY` без доступных действий кликает штатную кнопку паса (через 350 мс, один раз на подсказку). Не трогает свой ход и включённый Hold Priority (`aria-checked`).
+  «Доступно»: заклинание из руки — если его `cmc` не больше нетапнутых земель + нетапнутых перманентов с «Add {» + `manaPool` (цвета не учитываются) или в тексте есть альтернативная/сниженная стоимость; перманент на поле — если у него есть не-мана активируемая способность.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
@@ -106,7 +111,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 
 ## Панель решения и приоритет (проверено 10.12.2026)
 - Панель решения: `[data-zone="decision-surface"]` (`.wr-ds-active`, при срочности `data-urgent="true"`), кнопки в `.wr-ds-actions`.
-  Кнопка паса: текст `PASS PRIORITY` (во время отправки `PASSING…`). Пока решает соперник: текст `WAITING <имя> is deciding.`, кнопок нет.
+  Кнопка паса: текст `PASS PRIORITY` (во время отправки `PASSING…`); в `textContent` к нему приклеена подпись клавиши: `Pass PrioritySpace`. Пока решает соперник: текст `WAITING <имя> is deciding.`, кнопок нет.
 - Счётчик хода: `.wr-turn-chip`, текст `YOUR TURN`/`OPP TURN` + `T<n>` + имя.
 - Карты руки: `[data-hand-card-id]`, имя в `img[alt]`; `data-castable` не учитывает ману.
 - Пока резолвится заклинание и выбирает игрок, сервер ставит `priorityPlayerId` = тот, кто выбирает; второму приходит `pendingAction: null`.
@@ -124,6 +129,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Невыбираемые `li` без `data-card-id`, имя только в `aria-label`. Штатный поиск сайта: только по имени и типу, только при >8 выбираемых.
   Если поиск берёт не любую карту, `content.js` ставит `html.esh-lib-search`, CSS обводит выбираемые зелёным (`S.partialLibrarySearch()`, v0.4.2/0.4.4); у выбранной (`aria-pressed="true"`) зелёной рамки нет, остаётся штатная жёлтая (v0.4.5).
   Сайт игнорирует клик по невыбранной карте, когда выбрано `max`; `deck-search.js` (click в capture на document) сначала кликает самую раннюю выбранную (`aria-pressed="true"`), снимая её, и выбор меняется (v0.4.4).
+- `PRIORITY.cardOptions` (проверено 10.12.2026) — по таймингу, без учёта маны: инстант из руки есть и при 0 земель; нетапнутые земли на поле тоже там (`zone: "Battlefield"`, `abilities: ["({T}: Add {W}.)"]`, `manaCost: "no cost"`).
+  Поле `playableAbilities` (`{index, cost, description}`) есть не всегда. Полезные поля опции: `zone` («Hand», «Battlefield»), `manaCost`, `cmc`, `abilities[]` (текст правил).
+- Проверка без перезагрузки расширения на `/game/*`: CSP запрещает `eval`, поэтому код модуля вставлять прямо текстом JS-инструмента; state получить, закрыв сокет (перехват `WebSocket.prototype.send` → `close()`), сайт переподключится и пришлёт `ATTACH`.
 - Клиент сам шлёт `GAME_ATTACH` → `REFRESH` → `REFRESHED` (обновление тикета), состояние при этом не приходит.
 
 ## Тестирование вдвоём

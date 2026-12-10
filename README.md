@@ -36,6 +36,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/panel.js`, `src/panel.css` draw the helper panel.
 - `src/background.js` sends logs to Telegram; `src/tg-secret.js` is the encrypted bot token and chat id (made by `tools/tg-secret.js`).
 - `tools/log-timeline.js` prints a saved log as a timeline.
+- `src/auto-pass.js` adds an "Auto Pass" switch under Hold Priority: on the opponent's turn it passes priority for you when you have nothing to play.
 - `src/board-menu.js` adds "Sign out" to the in-game menu (click twice to confirm).
 - `src/content.js` connects the parts and highlights playable cards in hand.
 
