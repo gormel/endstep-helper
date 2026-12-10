@@ -4,3 +4,6 @@
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Snapshot of the endstep.cc client code for research; not committed, not part of the extension
+game-src/
