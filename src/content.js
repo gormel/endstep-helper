@@ -41,4 +41,10 @@
       el.classList.toggle('esh-playable', ids.has(el.getAttribute('data-hand-card-id')));
     });
   });
+
+  // Library search limited to some cards: outline the eligible ones in the choice modal in yellow
+  // (CSS on li[data-eligible="true"] under html.esh-lib-search, so it survives React re-renders).
+  S.subscribe(() => {
+    document.documentElement.classList.toggle('esh-lib-search', S.partialLibrarySearch());
+  });
 })();

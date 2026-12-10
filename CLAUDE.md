@@ -104,6 +104,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Карты руки: `[data-hand-card-id]`, имя в `img[alt]`; `data-castable` не учитывает ману.
 - Пока резолвится заклинание и выбирает игрок, сервер ставит `priorityPlayerId` = тот, кто выбирает; второму приходит `pendingAction: null`.
   Проверено: Mind Rot (выбирает цель) и инстант неактивного игрока в чужой ход (выбирает кастер). В обоих случаях сайт показывает WAITING, кнопки паса нет.
+- Окно выбора карт (`CHOOSE_CARDS`/`CHOOSE_TARGETS` вне доски, например поиск в библиотеке): список `li[data-eligible="true"] > button[data-card-id]`
+  (выбираемые = `pendingAction.cardOptions`, идут первыми) и `li[data-eligible="false"]` (= `pendingAction.contextCards`, серые). Зона карт: `"library"` и т. п.
+  Если поиск берёт не любую карту, `content.js` ставит `html.esh-lib-search`, CSS обводит выбираемые жёлтым (`S.partialLibrarySearch()`, v0.4.2).
 - Клиент сам шлёт `GAME_ATTACH` → `REFRESH` → `REFRESHED` (обновление тикета), состояние при этом не приходит.
 
 ## Тестирование вдвоём

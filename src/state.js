@@ -78,6 +78,16 @@ window.EndstepState = (() => {
     playable() {
       const pa = state?.pendingAction;
       return pa?.type === 'PRIORITY' ? pa.cardOptions || [] : [];
+    },
+    // Library search that can't take just any card: the choice comes from the library and the server
+    // also sent the rest of it as contextCards (shown in the modal as not eligible). Otherwise false.
+    partialLibrarySearch() {
+      const pa = state?.pendingAction;
+      if (!pa || (pa.type !== 'CHOOSE_CARDS' && pa.type !== 'CHOOSE_TARGETS')) return false;
+      const isLib = (c) => /^library$/i.test(c?.zone || '');
+      const opts = pa.cardOptions || [];
+      const ids = new Set(opts.map((c) => c.id));
+      return opts.some(isLib) && (pa.contextCards || []).some((c) => isLib(c) && !ids.has(c.id));
     }
   };
   return api;
