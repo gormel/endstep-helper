@@ -1,0 +1,22 @@
+#esh-panel {
+  position: fixed; top: 80px; right: 200px; z-index: 2147483000;
+  width: 280px; max-height: 70vh; overflow: auto;
+  background: rgba(20, 16, 12, 0.92); color: #e8dcc6;
+  border: 1px solid #6b5532; border-radius: 6px;
+  font: 12px/1.4 system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.5);
+}
+#esh-panel .esh-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 8px; cursor: move; background: #2a2116; font-weight: 600; color: #f0c060;
+}
+#esh-panel .esh-toggle { background: none; border: 0; color: inherit; cursor: pointer; font-size: 14px; }
+#esh-panel.esh-collapsed .esh-body { display: none; }
+#esh-panel .esh-body { padding: 8px; }
+#esh-panel .esh-turn { margin-bottom: 6px; font-weight: 600; }
+#esh-panel .esh-prio { margin-left: 6px; color: #1a1209; background: #f0c060; border-radius: 3px; padding: 0 4px; }
+#esh-panel .esh-player { margin-bottom: 6px; }
+#esh-panel .esh-sec { margin-top: 6px; color: #f0c060; text-transform: uppercase; font-size: 10px; letter-spacing: .05em; }
+#esh-panel .esh-small { opacity: .7; font-size: 11px; }
+#esh-panel ul { margin: 2px 0 0; padding-left: 16px; }
+#esh-panel .esh-events li { margin: 1px 0; }
+.esh-playable { outline: 2px solid #5fd16b !important; outline-offset: -2px; border-radius: 6px; }
