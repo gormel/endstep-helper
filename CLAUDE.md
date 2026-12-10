@@ -83,6 +83,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/attack-pick.js` — `window.EndstepAttackPick`: при объявлении атакующих с несколькими целями (`pendingAction.modeOptions.length > 1`) можно выбрать несколько существ, потом одну цель.
   Первый клик по существу пропускаем (сайт его «взводит»), следующие перехватываем (click в capture, `stopImmediatePropagation`), помечаем `data-esh-atk-pick` и подсказкой `.esh-atk-hint` в панели решения.
   Вид как у штатного выбранного: CSS повторяет наклон `.combat-stage` (`rotate(5deg) translateY(-5px)`) и тень `.frame-attacker` на `.wr-bf-lift > div`, ромбы `.corner-ornaments` копируются от взведённого (`data-esh-orn`).
+  Счётчик в панели решения (`span.sr-only` «N selected» + соседний `span` с числом) считает только выбор сайта; модуль меняет `nodeValue` этих текстовых узлов (не заменяет узлы, чтобы обновления React доходили) и следит за `characterData`.
   После клика по цели повторяем для каждого «существо → цель» синтетическими `el.click()` (React их принимает). Повторный клик по взведённому — снять его, взводится следующий из выбранных.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).

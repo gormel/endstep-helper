@@ -40,6 +40,7 @@ window.EndstepAttackPick = (() => {
     });
     for (const id of want) tileOf(id)?.setAttribute('data-esh-atk-pick', '');
     ornaments(want);
+    if (validIds()) counter(selectedIds().size + extras.length);
     const n = extras.length;
     let hint = document.querySelector('.esh-atk-hint');
     const surface = document.querySelector('[data-zone="decision-surface"]');
@@ -73,6 +74,22 @@ window.EndstepAttackPick = (() => {
       orn.setAttribute('data-esh-orn', '');
       frame.prepend(orn);
     }
+  }
+
+  // The panel's counter ("1 selected": span.sr-only + a number span) counts only the site's own selection.
+  // We change the text nodes React rendered (not replace them), so its later updates still land, and
+  // re-apply on characterData mutations.
+  function setText(el, text) {
+    const node = el && [...el.childNodes].find((n) => n.nodeType === 3);
+    if (node && node.nodeValue !== text) node.nodeValue = text;
+  }
+  function counter(n) {
+    const surface = document.querySelector('[data-zone="decision-surface"]');
+    const sr = [...(surface?.querySelectorAll('span.sr-only') || [])].find((el) => /^\d+ selected$/.test(el.textContent));
+    if (!sr) return;
+    setText(sr, `${n} selected`);
+    const num = [...sr.parentElement.children].find((el) => el !== sr && /^\d+$/.test(el.textContent));
+    setText(num, String(n));
   }
 
   function reset() { armedId = null; extras = []; mark(); }
@@ -194,7 +211,7 @@ window.EndstepAttackPick = (() => {
     S = state;
     S.subscribe(schedule);
     document.addEventListener('click', onClick, true);
-    const start = () => new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'aria-label'] });
+    const start = () => new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label'] });
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   }
 
