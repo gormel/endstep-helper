@@ -57,3 +57,11 @@ html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or
     0 0 14px 2px color-mix(in oklab, var(--color-combat-attack) 45%, transparent), 0 4px 14px #00000073 !important;
 }
 .esh-atk-hint { margin-top: 6px; font-size: 11px; color: #f0a040; text-align: center; }
+/* "Resolve stack" in the title bar of the site's stack panel (src/stack-resolve.js). */
+.esh-resolve-stack {
+  flex: none; height: 20px; padding: 0 8px; cursor: pointer; white-space: nowrap;
+  font: 600 10px/1 Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+  color: #1a1209; background: #f0c060; border: 1px solid #b08a3a; border-radius: 5px;
+}
+.esh-resolve-stack:hover:not(:disabled) { background: #ffd27a; }
+.esh-resolve-stack:disabled { cursor: default; color: #8a7a5c; background: rgba(30, 24, 16, .9); border-color: #4a3a22; }

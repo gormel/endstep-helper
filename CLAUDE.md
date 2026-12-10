@@ -87,6 +87,11 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Вид как у штатного выбранного: CSS повторяет наклон `.combat-stage` (`rotate(5deg) translateY(-5px)`) и тень `.frame-attacker` на `.wr-bf-lift > div`, ромбы `.corner-ornaments` копируются от взведённого (`data-esh-orn`).
   Счётчик в панели решения (`span.sr-only` «N selected» + соседний `span` с числом) считает только выбор сайта; модуль меняет `nodeValue` этих текстовых узлов (не заменяет узлы, чтобы обновления React доходили) и следит за `characterData`.
   После клика по цели повторяем для каждого «существо → цель» синтетическими `el.click()` (React их принимает). Повторный клик по взведённому — снять его, взводится следующий из выбранных.
+- `src/stack-resolve.js` — `window.EndstepStackResolve`: кнопка «Resolve stack» `.esh-resolve-stack` в заголовке плавающей панели стека, когда в стеке больше двух элементов (v0.7.0).
+  Панель стека сайта: `[role="region"][aria-label="The Stack"]`, первый ребёнок — заголовок `[data-stack-titlebar]` (грип, `div.flex-1` с «The Stack», `div` со счётчиком); тянется за pointerdown, поэтому кнопка гасит pointerdown/mousedown.
+  Кнопка жмёт штатный «Yield to stack» (горячая клавиша `yieldToStack`, по умолчанию F3; переназначения сайт хранит в `localStorage['endstep:hotkeys:v1']` как `{id: {key, mod?, shift?, alt?}}`).
+  Сайт шлёт `PASS_PRIORITY {yieldUntilStackEmpty: true}` (только при моём `PRIORITY` и непустом стеке), сервер пасует, пока стек не опустеет; останавливается, если соперник добавил в стек. Проверено 10.12.2026: 3 Lightning Bolt → одно действие, стек пуст.
+  На мобильной раскладке стек — оверлей `aria-label="The stack — N items"`, туда кнопка не ставится.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).

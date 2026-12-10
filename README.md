@@ -37,6 +37,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/background.js` sends logs to Telegram; `src/tg-secret.js` is the encrypted bot token and chat id (made by `tools/tg-secret.js`).
 - `tools/log-timeline.js` prints a saved log as a timeline.
 - `src/board-menu.js` adds "Main menu" to the in-game menu: back to the lobby without conceding or signing out.
+- `src/stack-resolve.js` adds "Resolve stack" to the stack panel when it holds more than two items (runs the site's "Yield to stack", F3).
 - `src/content.js` connects the parts and highlights playable cards in hand.
 
 The helper shows only information the server already sends to the player.
