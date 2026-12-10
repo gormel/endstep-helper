@@ -3,8 +3,8 @@
 // for the helper and for the bug log. It only reads what the server already sends to this player.
 // Sign-in tickets and tokens are cut out here, so they never reach the log.
 (() => {
-  if (window.__endstepHelperHooked) return;
-  window.__endstepHelperHooked = true;
+  if (window.__betterEndstepHooked) return;
+  window.__betterEndstepHooked = true;
 
   // Frequent messages that say nothing about the game.
   const SKIP = new Set(['PING', 'PONG', 'LISTS_INTEREST', 'LISTS_CHANGED', 'LOBBY_UPDATE']);
@@ -22,7 +22,7 @@
   };
 
   const post = (dir, msg) =>
-    window.postMessage({ __endstepHelper: true, dir, msg }, location.origin);
+    window.postMessage({ __betterEndstep: true, dir, msg }, location.origin);
 
   const wsInfo = (ws, event, extra) =>
     post('ws', { type: 'WS_' + event, url: String(ws.url || '').split('?')[0], t: Date.now(), ...extra });

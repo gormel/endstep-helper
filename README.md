@@ -1,4 +1,4 @@
-# Endstep Helper
+# Better Endstep
 
 Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface improvements and an in-game helper panel.
 

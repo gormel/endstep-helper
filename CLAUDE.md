@@ -1,4 +1,4 @@
-# Endstep Helper — контекст проекта
+# Better Endstep — контекст проекта
 
 Chrome-расширение (Manifest V3) для https://endstep.cc: улучшения интерфейса и помощник в игре.
 Репозиторий: https://github.com/gormel/endstep-helper (public), ветка `main`, локально `C:\Users\Tyulen\Documents\git\endstep-helper`.
@@ -70,7 +70,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 
 ## Устройство расширения
 - `src/hook.js` — MAIN world, `document_start`: оборачивает `window.WebSocket` и `send`, шлёт игровые сообщения через
-  `window.postMessage({__endstepHelper:true, dir, msg})`.
+  `window.postMessage({__betterEndstep:true, dir, msg})`.
 - `src/state.js` — `window.EndstepState`: снимок + дельты + события; `myId()`, `me()`, `opponents()`, `hasPriority()`, `playable()`.
 - `src/recorder.js` — `window.EndstepRecorder`: журнал для багов (см. ниже).
 - `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
@@ -119,7 +119,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Пока взведено: у карты-цели `title="Attack target"` (класс `frame-defender`), у плашки соперника `div[data-player-anchor][aria-label="Attack <имя>"]`. Выбранные атакующие (взведённые и назначенные) — внутренний `.frame-attacker` у `.wr-bf-tile`.
   Отправка: `DECLARE_ATTACKERS {attackers: [id], blockers: {id: index цели}}` (так, `blockers`, сайт называет защищающихся).
   Одинаковые перманенты вне выбора лежат стопкой (`[data-stack][role=group]` > `[data-stack-slot][data-card-id]`), в режиме выбора атакующих разложены отдельными `.wr-bf-tile`.
-- Проверка без перезагрузки расширения: код модуля вставить в страницу (MAIN world), `S` — заглушка, `pendingAction` брать из `postMessage` хука (`__endstepHelper`, `dir: 'in'`).
+- Проверка без перезагрузки расширения: код модуля вставить в страницу (MAIN world), `S` — заглушка, `pendingAction` брать из `postMessage` хука (`__betterEndstep`, `dir: 'in'`).
   Несколько целей атаки в vs Bot: Cheats → spawn «Liliana of the Veil» + «Donate» (отдать планешвокера боту) + существа с ускорением («Raging Goblin»), мана — Add mana. Баттлы (двусторонние карты) spawn не создаёт.
 - Окно выбора карт (`CHOOSE_CARDS`/`CHOOSE_TARGETS` вне доски, например поиск в библиотеке): список `li[data-eligible="true"] > button[data-card-id]`
   (выбираемые = `pendingAction.cardOptions`, идут первыми) и `li[data-eligible="false"]` (= `pendingAction.contextCards`, серые). Зона карт: `"library"` и т. п.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Endstep Helper",
-  "version": "0.6.2",
+  "name": "Better Endstep",
+  "version": "0.6.3",
   "description": "Interface improvements and an in-game helper for endstep.cc",
   "content_scripts": [
     {

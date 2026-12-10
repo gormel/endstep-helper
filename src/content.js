@@ -12,7 +12,7 @@
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
     const d = e.data;
-    if (!d || d.__endstepHelper !== true) return;
+    if (!d || d.__betterEndstep !== true) return;
     S.onMessage(d.dir, d.msg);
     R.onMessage(d.dir, d.msg);
   });

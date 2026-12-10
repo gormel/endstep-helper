@@ -47,7 +47,7 @@ window.EndstepPanel = (() => {
     const b = document.createElement('button');
     b.type = 'button';
     b.id = 'esh-menu-btn';
-    b.title = 'Endstep Helper (Alt+H)';
+    b.title = 'Better Endstep (Alt+H)';
     b.setAttribute('aria-haspopup', 'dialog');
     b.innerHTML = '<span class="esh-dot"></span>Helper';
     b.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });

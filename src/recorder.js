@@ -90,7 +90,7 @@ window.EndstepRecorder = (() => {
       const drop = rest.splice(KEEP_MATCHES);
       for (const d of drop) await storage.remove(Array.from({ length: d.chunks }, (_, i) => key(d.matchId, i)));
       await storage.set({ eshlogIndex: rest });
-    } catch (err) { console.warn('[Endstep Helper] log save failed', err); }
+    } catch (err) { console.warn('[Better Endstep] log save failed', err); }
   }
   setInterval(flush, FLUSH_MS);
   addEventListener('pagehide', flush);
@@ -184,7 +184,7 @@ window.EndstepRecorder = (() => {
       reported.add(id);
       anomalies++;
       push({ k: 'anomaly', reason, ...snapshot() });
-      console.warn('[Endstep Helper] anomaly logged:', reason, '(Alt+L saves the log)');
+      console.warn('[Better Endstep] anomaly logged:', reason, '(Alt+L saves the log)');
       emit();
     }, SETTLE_MS);
   }
@@ -232,7 +232,7 @@ window.EndstepRecorder = (() => {
       list = await loadStored(mid);
     } else if (loading) await loading;
     if (mid === matchId) list = entries;
-    return { format: FORMAT, kind: 'endstep-helper-log', exportedAt: new Date().toISOString(), ext: extVersion(),
+    return { format: FORMAT, kind: 'better-endstep-log', exportedAt: new Date().toISOString(), ext: extVersion(),
       matchId: mid, myId: S?.myId() ?? null, comment: comment || undefined, entries: list };
   }
 
@@ -244,7 +244,7 @@ window.EndstepRecorder = (() => {
   async function download(id, comment) {
     await flush();
     const data = await exportData(id, comment);
-    if (!data) { alert('Endstep Helper: no game log yet.'); return; }
+    if (!data) { alert('Better Endstep: no game log yet.'); return; }
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
