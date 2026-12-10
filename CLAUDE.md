@@ -45,6 +45,10 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
 
 `pendingAction` — что сейчас решает игрок: `{type, message, promptVersion, min, max, cardOptions[], stringOptions[], sourceCardName, contextType}`.
 Типы: `PRIORITY` (cardOptions = что можно сыграть), `MULLIGAN` (stringOptions "Keep 7"/"Mulligan"), `CHOOSE_TARGETS`.
+`YES_NO` — вопрос да/нет: кнопки подписаны `stringOptions[0..1]` или «Yes»/«No», ответ `YES {stringValue}` либо `YES`/`NO`;
+рисуются в `[data-zone="decision-surface"] .wr-ds-actions` (горячие клавиши 1/2). Командир в команд-зону (Forge, из исходников):
+CR 903.9a — SBA, карта уже на кладбище/в изгнании, текст «<имя>: If a commander is in a graveyard or in exile … may put it into the command zone.»;
+CR 903.9b — замещение при уходе в руку/библиотеку («… hand or library … command zone instead»). Подписи меняет `src/zone-prompt.js`.
 
 Исходящие `GAME_ACTION` (`payload.type`, всегда `matchId`, `actionId` (uuid), `promptVersion`):
 - `PASS_PRIORITY` (+ `autoPass: "passUntil"`, `autoPassUntil: {mode: "prevEndStep"|"none", startTurn, startPhase}`)
@@ -65,6 +69,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   `window.postMessage({__endstepHelper:true, dir, msg})`.
 - `src/state.js` — `window.EndstepState`: снимок + дельты + события; `me()`, `opponents()`, `hasPriority()`, `playable()`.
 - `src/panel.js` + `panel.css` — перетаскиваемая панель (Alt+H), только видимая игроку информация.
+- `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки.
 
 ## Как исследовать и тестировать

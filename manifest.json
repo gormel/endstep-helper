@@ -12,7 +12,7 @@
     },
     {
       "matches": ["https://endstep.cc/*"],
-      "js": ["src/state.js", "src/panel.js", "src/content.js"],
+      "js": ["src/state.js", "src/panel.js", "src/zone-prompt.js", "src/content.js"],
       "css": ["src/panel.css"],
       "run_at": "document_start"
     }

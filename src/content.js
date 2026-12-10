@@ -2,6 +2,7 @@
 (() => {
   const S = window.EndstepState;
   const P = window.EndstepPanel;
+  window.EndstepZonePrompt.init(S);
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
