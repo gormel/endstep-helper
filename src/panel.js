@@ -1,42 +1,89 @@
-// Floating helper panel. Shows only information visible to the player.
+// Helper dropdown in the site's top menu. Shows only information visible to the player.
 window.EndstepPanel = (() => {
-  let root, body, collapsed = false;
+  let root, body;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // The panel lives in the site's top menu: a "Helper" button in the header (.es-head .es-me)
+  // or, on the game screen where there is no header, in the top strip of the right rail,
+  // left of the fullscreen button.
+  // Clicking the button opens a dropdown under it.
+  let btn, open = false;
+
   function mount() {
-    if (root || !document.body) return;
-    root = document.createElement('div');
-    root.id = 'esh-panel';
-    root.innerHTML = `
-      <div class="esh-head"><span>Endstep Helper</span><button class="esh-toggle" title="Alt+H">–</button></div>
-      <div class="esh-body"></div>`;
-    document.body.appendChild(root);
-    body = root.querySelector('.esh-body');
-    root.querySelector('.esh-toggle').addEventListener('click', toggle);
-    dragify(root, root.querySelector('.esh-head'));
+    if (!document.body) return;
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'esh-panel';
+      root.innerHTML = '<div class="esh-body"></div>';
+      root.hidden = true;
+      document.body.appendChild(root);
+      body = root.querySelector('.esh-body');
+      document.addEventListener('mousedown', (e) => {
+        if (open && !root.contains(e.target) && !btn?.contains(e.target)) setOpen(false);
+      }, true);
+      addEventListener('resize', place);
+      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    }
+    attach();
   }
 
-  function toggle() {
-    collapsed = !collapsed;
-    root?.classList.toggle('esh-collapsed', collapsed);
+  let pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; attach(); });
   }
 
-  function dragify(el, handle) {
-    let sx, sy, ox, oy;
-    handle.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button')) return;
-      sx = e.clientX; sy = e.clientY;
-      const r = el.getBoundingClientRect(); ox = r.left; oy = r.top;
-      const move = (ev) => {
-        el.style.left = ox + ev.clientX - sx + 'px';
-        el.style.top = oy + ev.clientY - sy + 'px';
-        el.style.right = 'auto';
-      };
-      const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
-      addEventListener('mousemove', move); addEventListener('mouseup', up);
-    });
+  function makeButton() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'esh-menu-btn';
+    b.title = 'Endstep Helper (Alt+H)';
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.innerHTML = '<span class="esh-dot"></span>Helper';
+    b.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+    return b;
   }
+
+  // Put the button where the top menu is right now; move it when the page changes.
+  function attach() {
+    const headSlot = document.querySelector('header.es-head .es-me');
+    const fullscreen = document.querySelector('button[aria-label$="fullscreen" i]');
+    let parent, before, mode;
+    if (headSlot) {
+      parent = headSlot; before = headSlot.querySelector('.es-sup-btn') || headSlot.firstChild; mode = 'head';
+    } else if (fullscreen) {
+      parent = fullscreen.parentElement; before = fullscreen; mode = 'game';
+    } else {
+      if (btn?.isConnected) btn.remove();
+      if (open) setOpen(false);
+      return;
+    }
+    if (!btn) btn = makeButton();
+    if (btn.parentElement !== parent || btn.nextSibling !== before) parent.insertBefore(btn, before);
+    btn.dataset.mode = mode;
+    if (open) place();
+  }
+
+  function place() {
+    if (!open || !btn?.isConnected) return;
+    const r = btn.getBoundingClientRect();
+    const w = root.offsetWidth || 300;
+    root.style.top = Math.round(r.bottom + 6) + 'px';
+    root.style.left = Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8))) + 'px';
+  }
+
+  function setOpen(v) {
+    open = v && !!btn?.isConnected;
+    if (!root) return;
+    root.hidden = !open;
+    btn?.setAttribute('aria-expanded', String(open));
+    btn?.classList.toggle('esh-open', open);
+    place();
+  }
+
+  function toggle() { mount(); setOpen(!open); }
 
   function playerBlock(p, label) {
     const gy = (p.graveyard || []).map((c) => c.name);
@@ -53,6 +100,7 @@ window.EndstepPanel = (() => {
     mount();
     if (!body) return;
     const st = S.state;
+    btn?.classList.toggle('esh-has-prio', !!(st && S.hasPriority()));
     if (!st) { body.innerHTML = '<div class="esh-small">Waiting for a game…</div>'; return; }
     const me = S.me();
     const lands = (me?.battlefield || []).filter((c) => c.types?.includes('Land'));

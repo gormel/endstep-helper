@@ -68,7 +68,8 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/hook.js` — MAIN world, `document_start`: оборачивает `window.WebSocket` и `send`, шлёт игровые сообщения через
   `window.postMessage({__endstepHelper:true, dir, msg})`.
 - `src/state.js` — `window.EndstepState`: снимок + дельты + события; `me()`, `opponents()`, `hasPriority()`, `playable()`.
-- `src/panel.js` + `panel.css` — перетаскиваемая панель (Alt+H), только видимая игроку информация.
+- `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
+  Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки.
 
@@ -77,6 +78,12 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - В Claude-in-Chrome вывод JS-инструмента режет «сырые» дампы (фильтр cookie/base64): извлекать регулярками и формой объектов, а не печатать файлы целиком.
 - Быстрая проверка без установки: вставить код state.js в страницу и прогнать по логу, собранному хуком `WebSocket.prototype.send`.
 - Проверка синтаксиса: `node -e "new Function(fs.readFileSync(f,'utf8'))"` по файлам `src/`.
+
+## Верхнее меню (проверено 10.12.2026)
+- Вне игры: `header.es-head` → `a.es-brand`, `nav.es-nav` (ссылки `.es-nav-a`), справа `.es-me`: счётчик онлайна, кнопка Social `.es-so-btn`, `Support` `.es-sup-btn`, аватар `.es-av-btn`.
+- На `/game/*` шапки нет. Верх экрана — строка `aside.wr-rail-right > div.flex.justify-end` с кнопкой `aria-label="Enter fullscreen"` (в полноэкранном режиме `Exit fullscreen`).
+- Кнопка «Menu» игры (`[data-testid="board-menu-trigger"]`) стоит посреди поля, на краю зоны `zone-battlefield`, а не вверху.
+- Маршрут меняется без перезагрузки (React Router), поэтому вставленные элементы надо переставлять по MutationObserver.
 
 ## Снимок кода клиента (`game-src/`)
 - `game-src/` — снимок фронта endstep.cc (index.html + все JS/CSS-чанки, 10.12.2026), только для чтения кода сайта.
