@@ -33,7 +33,7 @@
 #esh-panel ul { margin: 2px 0 0; padding-left: 16px; }
 #esh-panel .esh-events li { margin: 1px 0; }
 .esh-playable { outline: 2px solid #5fd16b !important; outline-offset: -2px; border-radius: 6px; }
-html.esh-lib-search li[data-eligible="true"] > button[data-card-id] { outline: 2px solid #5fd16b !important; outline-offset: 0; opacity: 1; }
+html.esh-lib-search li[data-eligible="true"] > button[data-card-id]:not([aria-pressed="true"]) { outline: 2px solid #5fd16b !important; outline-offset: 0; opacity: 1; }
 #esh-panel .esh-foot { padding: 0 8px 8px; }
 #esh-panel .esh-foot[hidden] { display: none; }
 #esh-panel .esh-note { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; resize: vertical; min-height: 34px; background: #2a1f12; color: #e8dcc4; border: 1px solid #6b5532; border-radius: 3px; padding: 3px 5px; font: inherit; font-size: 11px; }
