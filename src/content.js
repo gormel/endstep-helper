@@ -5,6 +5,7 @@
   const R = window.EndstepRecorder;
   R.init(S);
   window.EndstepZonePrompt.init(S);
+  window.EndstepBoardMenu.init();
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;

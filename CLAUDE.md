@@ -73,6 +73,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
   Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
+- `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Sign out» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
+  Первый клик — «Click again to sign out», второй — `POST /api/auth/logout` (cookie-сессия, без bearer, как у сайта) и переход на `/`.
+  Штатный Sign out сайта есть только в меню аватара в шапке, а на `/game/*` шапки нет.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
