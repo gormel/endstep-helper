@@ -5,7 +5,7 @@
 //   input     the player's keys and clicks on the game screen (never text typed into chat),
 //   anomaly   moments when the panel and the server disagree, found automatically (see judge()),
 //   mark      a moment the player flagged with Alt+M.
-// Alt+L saves the current match's log as a JSON file. Logs survive a page reload;
+// Alt+L saves the current match's log as a JSON file; "Send to Telegram" in the panel sends it to the player's bot. Logs survive a page reload;
 // the last KEEP_MATCHES matches are kept in chrome.storage.local.
 window.EndstepRecorder = (() => {
   const FORMAT = 1;
@@ -235,19 +235,44 @@ window.EndstepRecorder = (() => {
       matchId: mid, myId: S?.myId() ?? null, entries: list };
   }
 
+  function fileName(data) {
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    return `endstep-log-${String(data.matchId).slice(0, 8)}-${stamp}.json`;
+  }
+
   async function download(id) {
     await flush();
     const data = await exportData(id);
     if (!data) { alert('Endstep Helper: no game log yet.'); return; }
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `endstep-log-${String(data.matchId).slice(0, 8)}-${stamp}.json`;
+    a.download = fileName(data);
     document.documentElement.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // Sends the log as a file to the Telegram bot set on the options page (the work is done by background.js).
+  // Resolves to { ok, error? }.
+  async function sendTelegram(id) {
+    await flush();
+    const data = await exportData(id);
+    if (!data) return { ok: false, error: 'no game log yet' };
+    const marks = data.entries.filter((e) => e.k === 'mark').length;
+    const anoms = data.entries.filter((e) => e.k === 'anomaly').length;
+    const caption = [
+      `Endstep log · match ${data.matchId}`,
+      `ext ${data.ext ?? '?'} · ${data.entries.length} entries · ${anoms} anomalies · ${marks} marks`,
+      `exported ${data.exportedAt}`
+    ].join('\n');
+    try {
+      const r = await chrome.runtime.sendMessage({ type: 'esh-tg-send', name: fileName(data), json: JSON.stringify(data), caption });
+      return r || { ok: false, error: 'no answer from the extension' };
+    } catch (e) {
+      return { ok: false, error: /context invalidated/i.test(e?.message) ? 'extension was reloaded: reload this tab' : String(e?.message || e) };
+    }
   }
 
   function init(state) {
@@ -258,7 +283,7 @@ window.EndstepRecorder = (() => {
   }
 
   return {
-    init, onMessage, mark, download, exportData, judge,
+    init, onMessage, mark, download, sendTelegram, exportData, judge,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get count() { return entries.length; },
     get anomalies() { return anomalies; },

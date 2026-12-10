@@ -87,7 +87,7 @@ window.EndstepPanel = (() => {
   function toggle() { mount(); setOpen(!open); }
 
   // Bug log block: entry count, anomalies, save (Alt+L) and mark (Alt+M) buttons.
-  let flashText = '', flashTimer = 0;
+  let flashText = '', flashTimer = 0, sending = false;
   function logBlock(R) {
     if (!R) return '';
     return `<div class="esh-log">
@@ -95,6 +95,8 @@ window.EndstepPanel = (() => {
       ${R.anomalies ? `<span class="esh-warn">${R.anomalies} anomal${R.anomalies === 1 ? 'y' : 'ies'}</span>` : ''}
       <button type="button" data-esh="save" title="Alt+L">Save log</button>
       <button type="button" data-esh="mark" title="Alt+M">Mark</button>
+      <button type="button" data-esh="tg" title="Alt+T: send the log to your Telegram bot"${sending ? ' disabled' : ''}>${sending ? 'Sending…' : 'Send to Telegram'}</button>
+      <button type="button" data-esh="tg-setup" class="esh-icon" title="Telegram bot settings">⚙</button>
     </div>${flashText ? `<div class="esh-flash">${esc(flashText)}</div>` : ''}`;
   }
 
@@ -104,14 +106,25 @@ window.EndstepPanel = (() => {
     const R = lastArgs[1];
     if (b.dataset.esh === 'save') R?.download();
     if (b.dataset.esh === 'mark' && R?.mark()) flash('Marked in the log');
+    if (b.dataset.esh === 'tg') sendTelegram(R);
+    if (b.dataset.esh === 'tg-setup') chrome.runtime.sendMessage({ type: 'esh-open-options' }).catch(() => {});
+  }
+
+  async function sendTelegram(R) {
+    if (!R || sending) return;
+    sending = true;
+    if (lastArgs) render(...lastArgs);
+    const r = await R.sendTelegram();
+    sending = false;
+    flash(r.ok ? 'Log sent to Telegram' : 'Telegram: ' + r.error, r.ok ? 2000 : 6000);
   }
 
   // Short message under the log block; also pulses the menu button when the dropdown is closed.
-  function flash(text) {
+  function flash(text, ms = 2000) {
     flashText = text;
     btn?.classList.add('esh-pulse');
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { flashText = ''; btn?.classList.remove('esh-pulse'); if (lastArgs) render(...lastArgs); }, 2000);
+    flashTimer = setTimeout(() => { flashText = ''; btn?.classList.remove('esh-pulse'); if (lastArgs) render(...lastArgs); }, ms);
     if (lastArgs) render(...lastArgs);
   }
 
@@ -153,5 +166,5 @@ window.EndstepPanel = (() => {
       ${logBlock(R)}`;
   }
 
-  return { render, toggle, flash };
+  return { render, toggle, flash, sendTelegram: () => sendTelegram(lastArgs?.[1]) };
 })();

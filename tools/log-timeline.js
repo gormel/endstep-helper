@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prints a bug log saved with Alt+L as a timeline, rebuilding the game state with src/state.js.
+// Prints a bug log saved with Alt+L (or sent to Telegram) as a timeline, rebuilding the game state with src/state.js.
 // Usage: node tools/log-timeline.js endstep-log-XXXX.json [--from SECONDS] [--to SECONDS] [--all]
 //   --all     also print GAME_EVENT lines and every panel change (by default: actions, prompts, panel, anomalies)
 const fs = require('fs');
@@ -12,7 +12,9 @@ if (!file) { console.error('Usage: node tools/log-timeline.js <log.json> [--from
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? Number(args[i + 1]) : null; };
 const from = opt('--from'), to = opt('--to'), all = args.includes('--all');
 
-const log = JSON.parse(fs.readFileSync(file, 'utf8'));
+const raw = fs.readFileSync(file);
+// Logs over 49 MB arrive from Telegram gzipped (.json.gz).
+const log = JSON.parse((raw[0] === 0x1f && raw[1] === 0x8b ? require('zlib').gunzipSync(raw) : raw).toString('utf8'));
 const ctx = { window: {}, console };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'state.js'), 'utf8'), ctx);

@@ -35,5 +35,7 @@
 .esh-playable { outline: 2px solid #5fd16b !important; outline-offset: -2px; border-radius: 6px; }
 #esh-panel .esh-log { margin-top: 8px; padding-top: 6px; border-top: 1px solid #4a3a22; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #esh-panel .esh-log button { background: #3a2d1a; color: #f0c060; border: 1px solid #6b5532; border-radius: 3px; padding: 1px 6px; cursor: pointer; font: inherit; }
+#esh-panel .esh-log button:disabled { opacity: .6; cursor: default; }
+#esh-panel .esh-log button.esh-icon { padding: 1px 4px; }
 #esh-panel .esh-warn { color: #ff8a5c; font-weight: 600; }
 #esh-panel .esh-flash { margin-top: 4px; color: #5fd16b; }
