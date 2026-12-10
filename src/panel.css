@@ -50,5 +50,10 @@ html.esh-lib-search li[data-eligible="true"] > button[data-card-id]:not([aria-pr
 .esh-ds-hidden { display: none !important; }
 html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or type"] { display: none !important; }
 /* Several attackers at one target (src/attack-pick.js): creatures picked to join the armed one. */
-.wr-bf-tile[data-esh-atk-pick] { outline: 2px dashed #f0a040; outline-offset: 2px; border-radius: 8px; }
+/* Same look as the site's selected attacker (.frame-attacker and the tilt of .combat-stage). */
+.wr-bf-tile[data-esh-atk-pick] .combat-stage { transform: rotate(5deg) translateY(-5px) !important; }
+.wr-bf-tile[data-esh-atk-pick] .wr-bf-lift > div {
+  box-shadow: inset 0 0 0 1px #14110a8c, 0 0 0 1px var(--color-ink-tome), 0 0 0 4px var(--color-combat-attack), 0 0 0 5px #14110ad9,
+    0 0 14px 2px color-mix(in oklab, var(--color-combat-attack) 45%, transparent), 0 4px 14px #00000073 !important;
+}
 .esh-atk-hint { margin-top: 6px; font-size: 11px; color: #f0a040; text-align: center; }

@@ -39,6 +39,7 @@ window.EndstepAttackPick = (() => {
       if (!want.has(el.getAttribute('data-card-id'))) el.removeAttribute('data-esh-atk-pick');
     });
     for (const id of want) tileOf(id)?.setAttribute('data-esh-atk-pick', '');
+    ornaments(want);
     const n = extras.length;
     let hint = document.querySelector('.esh-atk-hint');
     const surface = document.querySelector('[data-zone="decision-surface"]');
@@ -51,6 +52,27 @@ window.EndstepAttackPick = (() => {
     }
     const text = `${n + 1} creatures picked — click what they attack`;
     if (hint.textContent !== text) hint.textContent = text;
+  }
+
+  // Picked creatures look like the site's selected attacker: the tilt and red frame come from CSS
+  // (panel.css), the corner diamonds are copied from the armed creature's frame.
+  const ORN = '<div class="corner-ornaments" aria-hidden="true">' + ['tl', 'tr', 'bl', 'br'].map((c) =>
+    `<svg class="${c}" viewBox="0 0 10 10"><path d="M 5 0.5 L 9.5 5 L 5 9.5 L 0.5 5 Z" fill="var(--color-combat-attack)" stroke="var(--color-ink-tome)" stroke-width="0.5"></path></svg>`).join('') + '</div>';
+  function ornaments(want) {
+    document.querySelectorAll('[data-esh-orn]').forEach((el) => {
+      const tile = el.closest(CARD);
+      if (!tile || !want.has(tile.getAttribute('data-card-id')) || isSelected(tile)) el.remove();
+    });
+    const src = document.querySelector('.frame-attacker > .corner-ornaments');
+    for (const id of want) {
+      const frame = tileOf(id)?.querySelector('.wr-bf-lift > div');
+      if (!frame || frame.querySelector(':scope > [data-esh-orn]')) continue;
+      let orn;
+      if (src) orn = src.cloneNode(true);
+      else { const t = document.createElement('template'); t.innerHTML = ORN; orn = t.content.firstChild; }
+      orn.setAttribute('data-esh-orn', '');
+      frame.prepend(orn);
+    }
   }
 
   function reset() { armedId = null; extras = []; mark(); }
