@@ -29,7 +29,7 @@
   window.addEventListener('keydown', (e) => {
     if (!e.altKey) return;
     if (e.code === 'KeyH') { e.preventDefault(); P.toggle(); }
-    if (e.code === 'KeyL') { e.preventDefault(); R.download(); }
+    if (e.code === 'KeyL') { e.preventDefault(); P.saveLog(); }
     if (e.code === 'KeyT') { e.preventDefault(); P.sendTelegram(); }
     if (e.code === 'KeyM') { e.preventDefault(); if (R.mark()) P.flash('Marked in the log'); }
   });

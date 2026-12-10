@@ -64,6 +64,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 Атрибуты: `data-hand-card-id`, `data-card-id`, `data-castable`, `data-tapped`, `data-zone`, `data-zone-count`,
 `data-player-anchor`, `data-life-anchor`, `data-stack-item-id`, `data-testid`.
 Горячие клавиши сайта: Space — pass/confirm, Ctrl+Z — undo, A — auto pay, E/B/R — авто-пас (end of turn / before my turn / action or end step); Enter — старт в лобби.
+Обработчики клавиш сайта (в `GameView-*`) висят на `window`, часть в capture, и пропускают события из INPUT/TEXTAREA/contentEditable.
 
 ## Устройство расширения
 - `src/hook.js` — MAIN world, `document_start`: оборачивает `window.WebSocket` и `send`, шлёт игровые сообщения через
@@ -72,21 +73,23 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/recorder.js` — `window.EndstepRecorder`: журнал для багов (см. ниже).
 - `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
   Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
+  Панель: `.esh-body` (перерисовывается целиком при каждом изменении state) и `.esh-foot` (заметка `.esh-note` + `.esh-logbar` с кнопками журнала).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
 - `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Sign out» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
   Первый клик — «Click again to sign out», второй — `POST /api/auth/logout` (cookie-сессия, без bearer, как у сайта) и переход на `/`.
   Штатный Sign out сайта есть только в меню аватара в шапке, а на `/game/*` шапки нет.
-- `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M.
+- `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
   Генерирует `node tools/tg-secret.js <token> [chatId]` (без chatId берёт последний чат из `getUpdates`). Расшифровывает `background.js`.
-- `tools/log-timeline.js` — печать сохранённого журнала хронологией (читает и `.json.gz`).
+- `tools/log-timeline.js` — печать сохранённого журнала хронологией (читает и `.json.gz`, печатает `comment`).
 
 ## Как исследовать и тестировать
 - Играть в `vs Bot` (Forge AI): лобби → выбор колоды (есть «scepter chunt», Modern) → Begin.
 - В Claude-in-Chrome вывод JS-инструмента режет «сырые» дампы (фильтр cookie/base64): извлекать регулярками и формой объектов, а не печатать файлы целиком.
 - Быстрая проверка без установки: вставить код state.js в страницу и прогнать по логу, собранному хуком `WebSocket.prototype.send`.
 - Проверка синтаксиса: `node -e "new Function(fs.readFileSync(f,'utf8'))"` по файлам `src/`.
+- Панель можно проверять без браузера: jsdom (`npm i jsdom` во временной папке), `window.eval(panel.js)` и заглушки S/R.
 
 ## Верхнее меню (проверено 10.12.2026)
 - Вне игры: `header.es-head` → `a.es-brand`, `nav.es-nav` (ссылки `.es-nav-a`), справа `.es-me`: счётчик онлайна, кнопка Social `.es-so-btn`, `Support` `.es-sup-btn`, аватар `.es-av-btn`.
@@ -116,6 +119,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Аномалия (через 400 мс после изменения, чтобы не ловить кадр задержки): кнопка паса при `pendingAction.type !== 'PRIORITY'`
   или при чужом `priorityPlayerId`; WAITING при моём приоритете. В аномалию и отметку входит снимок state и HTML панели.
 - Хранение: `chrome.storage.local` (`eshlogIndex` + куски `eshlog:<matchId>:<n>` по 200 записей), последние 5 партий; Alt+L сохраняет JSON, Alt+M ставит отметку, Alt+T / «Send Log» шлёт журнал в Telegram-бот разработчика (с версии 0.3.0: `recorder.sendTelegram()` → сообщение `esh-tg-send` → `background.js`).
+  Поле заметки (`.esh-note`, до 300 символов) в панели под блоком событий (`.esh-foot`, вне перерисовываемого `.esh-body`): попадает в журнал полем `comment` и в подпись Telegram, после успешной отправки очищается (с версии 0.4.1).
 - Разбор: `node tools/log-timeline.js файл.json [--all] [--from s] [--to s]`.
 - Объём: около 75 КБ на ход, партия — единицы МБ (поэтому `unlimitedStorage`).
 - `me()`/`hasPriority()` исправлены: «я» запоминается по первой руке с открытыми картами; приоритет = мой `priorityPlayerId` и `pendingAction.type === 'PRIORITY'`.

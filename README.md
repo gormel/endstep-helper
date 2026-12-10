@@ -20,6 +20,8 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
   the moment is logged automatically and the panel shows "⚠ N logged".
 - **Alt+M** (or **Mark**) flags the current moment by hand, with a full snapshot.
 - **Alt+L** (or **Save log**) saves the current match as `endstep-log-<match>-<time>.json`.
+- The note box above the log buttons adds a short description (up to 300 characters) to the saved or sent log;
+  it is cleared after a successful Send Log.
 - **Alt+T** (or **Send Log**) sends the current match's log as a file to the developer's Telegram bot. Logs over 49 MB are sent gzipped.
   The bot token and chat id are built in, encrypted, in `src/tg-secret.js`. To change the bot:
   `node tools/tg-secret.js <bot-token> [chat-id]` (without chat-id, press Start in the bot first and the script finds the chat).

@@ -24,6 +24,7 @@ const t0 = log.entries[0]?.t || 0;
 const pa = (p) => p ? `${p.type} v${p.promptVersion} "${String(p.message || '').slice(0, 50)}"` : 'none';
 const out = [];
 console.log(`match ${log.matchId} · me=${log.myId} · ${log.entries.length} entries · exported ${log.exportedAt}`);
+if (log.comment) console.log(`note: ${log.comment}`);
 
 for (const e of log.entries) {
   if (e.k === 'in' || e.k === 'out') S.onMessage(e.k, e.m);

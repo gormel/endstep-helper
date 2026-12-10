@@ -1,6 +1,6 @@
 // Helper dropdown in the site's top menu. Shows only information visible to the player.
 window.EndstepPanel = (() => {
-  let root, body;
+  let root, body, foot, note, logbar;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -15,11 +15,18 @@ window.EndstepPanel = (() => {
     if (!root) {
       root = document.createElement('div');
       root.id = 'esh-panel';
-      root.innerHTML = '<div class="esh-body"></div>';
+      root.innerHTML = '<div class="esh-body"></div><div class="esh-foot" hidden>'
+        + '<textarea class="esh-note" rows="2" maxlength="300" spellcheck="false" placeholder="Note for the log: what went wrong (optional)"></textarea>'
+        + '<div class="esh-logbar"></div></div>';
       root.hidden = true;
       document.body.appendChild(root);
       body = root.querySelector('.esh-body');
-      body.addEventListener('click', onBodyClick);
+      foot = root.querySelector('.esh-foot');
+      note = root.querySelector('.esh-note');
+      logbar = root.querySelector('.esh-logbar');
+      root.addEventListener('click', onBodyClick);
+      // Typing a note must not reach the site's hotkeys (Space passes priority, A auto-pays…).
+      for (const type of ['keydown', 'keyup', 'keypress']) note.addEventListener(type, (e) => e.stopPropagation());
       document.addEventListener('mousedown', (e) => {
         if (open && !root.contains(e.target) && !btn?.contains(e.target)) setOpen(false);
       }, true);
@@ -86,11 +93,14 @@ window.EndstepPanel = (() => {
 
   function toggle() { mount(); setOpen(!open); }
 
-  // Bug log block: entry count, anomalies, save (Alt+L) and mark (Alt+M) buttons.
+  // Bug log block, below the game info and outside of it, so a re-render does not wipe the note being typed:
+  // a short note, entry count, anomalies, save (Alt+L), mark (Alt+M) and Send Log (Alt+T) buttons.
+  // The note goes into the saved or sent log (field "comment") and into the Telegram caption.
   let flashText = '', flashTimer = 0, sending = false;
-  function logBlock(R) {
-    if (!R) return '';
-    return `<div class="esh-log">
+  function renderLog(R) {
+    foot.hidden = !R;
+    if (!R) return;
+    logbar.innerHTML = `<div class="esh-log">
       <span class="esh-small">Log: ${R.count} entries</span>
       ${R.anomalies ? `<span class="esh-warn">${R.anomalies} anomal${R.anomalies === 1 ? 'y' : 'ies'}</span>` : ''}
       <button type="button" data-esh="save" title="Alt+L">Save log</button>
@@ -99,21 +109,26 @@ window.EndstepPanel = (() => {
     </div>${flashText ? `<div class="esh-flash">${esc(flashText)}</div>` : ''}`;
   }
 
+  const noteText = () => (note?.value || '').trim();
+
   function onBodyClick(e) {
     const b = e.target.closest('button[data-esh]');
     if (!b || !lastArgs) return;
     const R = lastArgs[1];
-    if (b.dataset.esh === 'save') R?.download();
+    if (b.dataset.esh === 'save') saveLog(R);
     if (b.dataset.esh === 'mark' && R?.mark()) flash('Marked in the log');
     if (b.dataset.esh === 'tg') sendTelegram(R);
   }
+
+  function saveLog(R) { R?.download(undefined, noteText()); }
 
   async function sendTelegram(R) {
     if (!R || sending) return;
     sending = true;
     if (lastArgs) render(...lastArgs);
-    const r = await R.sendTelegram();
+    const r = await R.sendTelegram(undefined, noteText());
     sending = false;
+    if (r.ok && note) note.value = '';
     flash(r.ok ? 'Log sent' : 'Send Log failed: ' + r.error, r.ok ? 2000 : 6000);
   }
 
@@ -144,7 +159,8 @@ window.EndstepPanel = (() => {
     if (!body) return;
     const st = S.state;
     btn?.classList.toggle('esh-has-prio', !!(st && S.hasPriority()));
-    if (!st) { body.innerHTML = '<div class="esh-small">Waiting for a game…</div>' + logBlock(R); return; }
+    renderLog(R);
+    if (!st) { body.innerHTML = '<div class="esh-small">Waiting for a game…</div>'; return; }
     const me = S.me();
     const lands = (me?.battlefield || []).filter((c) => c.types?.includes('Land'));
     const untapped = lands.filter((c) => !c.tapped).length;
@@ -160,9 +176,8 @@ window.EndstepPanel = (() => {
       ${playable.length ? `<div class="esh-sec">Playable now</div><ul>${playable.map((c) => `<li>${esc(c.name)} <span class="esh-small">${esc(c.manaCost || '')}</span></li>`).join('')}</ul>` : ''}
       ${st.stack?.length ? `<div class="esh-sec">Stack</div><ul>${st.stack.map((s) => `<li>${esc(s.sourceCard?.name || s.name || '?')}</li>`).join('')}</ul>` : ''}
       <div class="esh-sec">Events</div>
-      <ul class="esh-events">${evs.map((e) => `<li><span class="esh-small">${esc(e.type)}</span> ${esc(e.text)}</li>`).join('')}</ul>
-      ${logBlock(R)}`;
+      <ul class="esh-events">${evs.map((e) => `<li><span class="esh-small">${esc(e.type)}</span> ${esc(e.text)}</li>`).join('')}</ul>`;
   }
 
-  return { render, toggle, flash, sendTelegram: () => sendTelegram(lastArgs?.[1]) };
+  return { render, toggle, flash, saveLog: () => saveLog(lastArgs?.[1]), sendTelegram: () => sendTelegram(lastArgs?.[1]) };
 })();

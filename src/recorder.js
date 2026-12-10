@@ -221,7 +221,8 @@ window.EndstepRecorder = (() => {
     try { return chrome.runtime.getManifest().version; } catch { return null; }
   }
 
-  async function exportData(id = matchId) {
+  // comment: the player's short note about the log (optional), stored as the top-level "comment" field.
+  async function exportData(id = matchId, comment) {
     let list = entries, mid = id;
     if (!mid || mid !== matchId) {
       if (!storage) return null;
@@ -232,7 +233,7 @@ window.EndstepRecorder = (() => {
     } else if (loading) await loading;
     if (mid === matchId) list = entries;
     return { format: FORMAT, kind: 'endstep-helper-log', exportedAt: new Date().toISOString(), ext: extVersion(),
-      matchId: mid, myId: S?.myId() ?? null, entries: list };
+      matchId: mid, myId: S?.myId() ?? null, comment: comment || undefined, entries: list };
   }
 
   function fileName(data) {
@@ -240,9 +241,9 @@ window.EndstepRecorder = (() => {
     return `endstep-log-${String(data.matchId).slice(0, 8)}-${stamp}.json`;
   }
 
-  async function download(id) {
+  async function download(id, comment) {
     await flush();
-    const data = await exportData(id);
+    const data = await exportData(id, comment);
     if (!data) { alert('Endstep Helper: no game log yet.'); return; }
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -256,13 +257,14 @@ window.EndstepRecorder = (() => {
 
   // Sends the log as a file to the developer's Telegram bot built into the extension (the work is done by background.js).
   // Resolves to { ok, error? }.
-  async function sendTelegram(id) {
+  async function sendTelegram(id, comment) {
     await flush();
-    const data = await exportData(id);
+    const data = await exportData(id, comment);
     if (!data) return { ok: false, error: 'no game log yet' };
     const marks = data.entries.filter((e) => e.k === 'mark').length;
     const anoms = data.entries.filter((e) => e.k === 'anomaly').length;
     const caption = [
+      ...(comment ? [`Note: ${comment}`] : []),
       `Endstep log · match ${data.matchId}`,
       `ext ${data.ext ?? '?'} · ${data.entries.length} entries · ${anoms} anomalies · ${marks} marks`,
       `exported ${data.exportedAt}`
