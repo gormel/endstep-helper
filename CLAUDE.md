@@ -77,9 +77,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
   Панель: `.esh-body` (перерисовывается целиком при каждом изменении state) и `.esh-foot` (заметка `.esh-note` + `.esh-logbar` с кнопками журнала).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
-- `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Sign out» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
-  Первый клик — «Click again to sign out», второй — `POST /api/auth/logout` (cookie-сессия, без bearer, как у сайта) и переход на `/`.
-  Штатный Sign out сайта есть только в меню аватара в шапке, а на `/game/*` шапки нет.
+- `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Main menu» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
+  Уходит в лобби `/` без выхода из аккаунта и без сдачи: `history.pushState` + `popstate` (React Router переходит без перезагрузки, проверено 10.12.2026); если экран игры остался, `location.assign('/')`.
+  В лобби сайт сам показывает плашку «Your game» с «Back to game» / «Leave game» (последнее спрашивает про concede). На `/game/*` шапки нет, поэтому иначе в лобби не попасть.
 - `src/deck-search.js` — `window.EndstepDeckSearch`: строка поиска `.esh-deck-search` в окне выбора при поиске в библиотеке (по имени, типам и `oracleText`, если он есть у карт в `cardOptions`/`contextCards`).
   Скрывает лишние `li` классом `.esh-ds-hidden`; штатное поле сайта (`aria-label="Search cards by name or type"`, есть только при >8 выбираемых) прячется под `html.esh-deck-search-on`. Следит за DOM через MutationObserver (childList).
 - `src/attack-pick.js` — `window.EndstepAttackPick`: при объявлении атакующих с несколькими целями (`pendingAction.modeOptions.length > 1`) можно выбрать несколько существ, потом одну цель.
