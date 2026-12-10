@@ -80,6 +80,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Штатный Sign out сайта есть только в меню аватара в шапке, а на `/game/*` шапки нет.
 - `src/deck-search.js` — `window.EndstepDeckSearch`: строка поиска `.esh-deck-search` в окне выбора при поиске в библиотеке (по имени, типам и `oracleText`, если он есть у карт в `cardOptions`/`contextCards`).
   Скрывает лишние `li` классом `.esh-ds-hidden`; штатное поле сайта (`aria-label="Search cards by name or type"`, есть только при >8 выбираемых) прячется под `html.esh-deck-search-on`. Следит за DOM через MutationObserver (childList).
+- `src/attack-pick.js` — `window.EndstepAttackPick`: при объявлении атакующих с несколькими целями (`pendingAction.modeOptions.length > 1`) можно выбрать несколько существ, потом одну цель.
+  Первый клик по существу пропускаем (сайт его «взводит»), следующие перехватываем (click в capture, `stopImmediatePropagation`), помечаем `data-esh-atk-pick` и подсказкой `.esh-atk-hint` в панели решения.
+  После клика по цели повторяем для каждого «существо → цель» синтетическими `el.click()` (React их принимает). Повторный клик по взведённому — снять его, взводится следующий из выбранных.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
@@ -106,6 +109,14 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Карты руки: `[data-hand-card-id]`, имя в `img[alt]`; `data-castable` не учитывает ману.
 - Пока резолвится заклинание и выбирает игрок, сервер ставит `priorityPlayerId` = тот, кто выбирает; второму приходит `pendingAction: null`.
   Проверено: Mind Rot (выбирает цель) и инстант неактивного игрока в чужой ход (выбирает кастер). В обоих случаях сайт показывает WAITING, кнопки паса нет.
+- Объявление атакующих (`DECLARE_ATTACKERS`, проверено 10.12.2026): `cardOptions` = кто может атаковать, `modeOptions` = цели
+  (`{index, description: "<имя> (Player)"}` или `{index, description: "<имя> (Planeswalker)", cardId}`). Если целей больше одной, сайт работает по одному:
+  клик по существу «взводит» его (`armed`, редьюсер `No` в чанке handScale), клик по цели назначает; клик по другому существу перевзводит. Alpha Strike — `armed: {kind:'all'}`.
+  Пока взведено: у карты-цели `title="Attack target"` (класс `frame-defender`), у плашки соперника `div[data-player-anchor][aria-label="Attack <имя>"]`. Выбранные атакующие (взведённые и назначенные) — внутренний `.frame-attacker` у `.wr-bf-tile`.
+  Отправка: `DECLARE_ATTACKERS {attackers: [id], blockers: {id: index цели}}` (так, `blockers`, сайт называет защищающихся).
+  Одинаковые перманенты вне выбора лежат стопкой (`[data-stack][role=group]` > `[data-stack-slot][data-card-id]`), в режиме выбора атакующих разложены отдельными `.wr-bf-tile`.
+- Проверка без перезагрузки расширения: код модуля вставить в страницу (MAIN world), `S` — заглушка, `pendingAction` брать из `postMessage` хука (`__endstepHelper`, `dir: 'in'`).
+  Несколько целей атаки в vs Bot: Cheats → spawn «Liliana of the Veil» + «Donate» (отдать планешвокера боту) + существа с ускорением («Raging Goblin»), мана — Add mana. Баттлы (двусторонние карты) spawn не создаёт.
 - Окно выбора карт (`CHOOSE_CARDS`/`CHOOSE_TARGETS` вне доски, например поиск в библиотеке): список `li[data-eligible="true"] > button[data-card-id]`
   (выбираемые = `pendingAction.cardOptions`, идут первыми) и `li[data-eligible="false"]` (= `pendingAction.contextCards`, серые). Зона карт: `"library"` и т. п.
   Невыбираемые `li` без `data-card-id`, имя только в `aria-label`. Штатный поиск сайта: только по имени и типу, только при >8 выбираемых.

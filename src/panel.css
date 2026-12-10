@@ -49,3 +49,6 @@ html.esh-lib-search li[data-eligible="true"] > button[data-card-id]:not([aria-pr
 .esh-ds-count { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; opacity: .6; pointer-events: none; }
 .esh-ds-hidden { display: none !important; }
 html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or type"] { display: none !important; }
+/* Several attackers at one target (src/attack-pick.js): creatures picked to join the armed one. */
+.wr-bf-tile[data-esh-atk-pick] { outline: 2px dashed #f0a040; outline-offset: 2px; border-radius: 8px; }
+.esh-atk-hint { margin-top: 6px; font-size: 11px; color: #f0a040; text-align: center; }
