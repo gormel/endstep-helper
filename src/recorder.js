@@ -5,7 +5,7 @@
 //   input     the player's keys and clicks on the game screen (never text typed into chat),
 //   anomaly   moments when the panel and the server disagree, found automatically (see judge()),
 //   mark      a moment the player flagged with Alt+M.
-// Alt+L saves the current match's log as a JSON file; "Send to Telegram" in the panel sends it to the player's bot. Logs survive a page reload;
+// Alt+L saves the current match's log as a JSON file; "Send Log" in the panel sends it to the developer's Telegram bot. Logs survive a page reload;
 // the last KEEP_MATCHES matches are kept in chrome.storage.local.
 window.EndstepRecorder = (() => {
   const FORMAT = 1;
@@ -254,7 +254,7 @@ window.EndstepRecorder = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
-  // Sends the log as a file to the Telegram bot set on the options page (the work is done by background.js).
+  // Sends the log as a file to the developer's Telegram bot built into the extension (the work is done by background.js).
   // Resolves to { ok, error? }.
   async function sendTelegram(id) {
     await flush();

@@ -24,7 +24,7 @@
   R.subscribe(redraw);
 
   // Alt+H hides/shows the panel, Alt+L saves the bug log, Alt+M marks the current moment in it,
-  // Alt+T sends the bug log to the player's Telegram bot.
+  // Alt+T sends the bug log to the developer's Telegram bot.
   window.addEventListener('keydown', (e) => {
     if (!e.altKey) return;
     if (e.code === 'KeyH') { e.preventDefault(); P.toggle(); }

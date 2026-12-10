@@ -95,8 +95,7 @@ window.EndstepPanel = (() => {
       ${R.anomalies ? `<span class="esh-warn">${R.anomalies} anomal${R.anomalies === 1 ? 'y' : 'ies'}</span>` : ''}
       <button type="button" data-esh="save" title="Alt+L">Save log</button>
       <button type="button" data-esh="mark" title="Alt+M">Mark</button>
-      <button type="button" data-esh="tg" title="Alt+T: send the log to your Telegram bot"${sending ? ' disabled' : ''}>${sending ? 'Sending…' : 'Send to Telegram'}</button>
-      <button type="button" data-esh="tg-setup" class="esh-icon" title="Telegram bot settings">⚙</button>
+      <button type="button" data-esh="tg" title="Alt+T: send the log to the developer's Telegram bot"${sending ? ' disabled' : ''}>${sending ? 'Sending…' : 'Send Log'}</button>
     </div>${flashText ? `<div class="esh-flash">${esc(flashText)}</div>` : ''}`;
   }
 
@@ -107,7 +106,6 @@ window.EndstepPanel = (() => {
     if (b.dataset.esh === 'save') R?.download();
     if (b.dataset.esh === 'mark' && R?.mark()) flash('Marked in the log');
     if (b.dataset.esh === 'tg') sendTelegram(R);
-    if (b.dataset.esh === 'tg-setup') chrome.runtime.sendMessage({ type: 'esh-open-options' }).catch(() => {});
   }
 
   async function sendTelegram(R) {
@@ -116,7 +114,7 @@ window.EndstepPanel = (() => {
     if (lastArgs) render(...lastArgs);
     const r = await R.sendTelegram();
     sending = false;
-    flash(r.ok ? 'Log sent to Telegram' : 'Telegram: ' + r.error, r.ok ? 2000 : 6000);
+    flash(r.ok ? 'Log sent' : 'Send Log failed: ' + r.error, r.ok ? 2000 : 6000);
   }
 
   // Short message under the log block; also pulses the menu button when the dropdown is closed.

@@ -20,9 +20,10 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
   the moment is logged automatically and the panel shows "⚠ N logged".
 - **Alt+M** (or **Mark**) flags the current moment by hand, with a full snapshot.
 - **Alt+L** (or **Save log**) saves the current match as `endstep-log-<match>-<time>.json`.
-- **Alt+T** (or **Send to Telegram**) sends the current match's log as a file to your own Telegram bot.
-  Set it up once with the ⚙ button next to it (or the extension's Options): create a bot with @BotFather, paste its token,
-  press Start in the bot, then *Find chat id* and *Save*. The token is kept only in this browser. Logs over 49 MB are sent gzipped.
+- **Alt+T** (or **Send Log**) sends the current match's log as a file to the developer's Telegram bot. Logs over 49 MB are sent gzipped.
+  The bot token and chat id are built in, encrypted, in `src/tg-secret.js`. To change the bot:
+  `node tools/tg-secret.js <bot-token> [chat-id]` (without chat-id, press Start in the bot first and the script finds the chat).
+  The key ships with the extension, so this hides the token from text search, not from someone who reads the code.
 - `node tools/log-timeline.js <file.json> [--all] [--from s] [--to s]` prints the log as a timeline with the rebuilt game state.
 
 ## Structure
@@ -31,7 +32,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/state.js` rebuilds the game state from `GAME_STATE` / `GAME_DELTA` / `GAME_EVENT`.
 - `src/recorder.js` keeps the bug log, checks the panel against the server and exports the log.
 - `src/panel.js`, `src/panel.css` draw the helper panel.
-- `src/background.js` sends logs to Telegram; `src/options.html`, `src/options.js` hold the bot token and chat id.
+- `src/background.js` sends logs to Telegram; `src/tg-secret.js` is the encrypted bot token and chat id (made by `tools/tg-secret.js`).
 - `tools/log-timeline.js` prints a saved log as a timeline.
 - `src/content.js` connects the parts and highlights playable cards in hand.
 

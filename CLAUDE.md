@@ -75,8 +75,8 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
-- `src/options.html` + `options.js` — страница настроек: токен бота и chat id в `chrome.storage.local` (`eshTelegram`), кнопки Find chat id (`getUpdates`) и Send test.
-  Токен в код не кладём: репозиторий публичный.
+- `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
+  Генерирует `node tools/tg-secret.js <token> [chatId]` (без chatId берёт последний чат из `getUpdates`). Расшифровывает `background.js`.
 - `tools/log-timeline.js` — печать сохранённого журнала хронологией (читает и `.json.gz`).
 
 ## Как исследовать и тестировать
@@ -112,7 +112,7 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   `dom` (текст и кнопки панели решения, `.wr-turn-chip`), `input` (клавиши и клики на экране игры, не в чате), `anomaly`, `mark`, `note`.
 - Аномалия (через 400 мс после изменения, чтобы не ловить кадр задержки): кнопка паса при `pendingAction.type !== 'PRIORITY'`
   или при чужом `priorityPlayerId`; WAITING при моём приоритете. В аномалию и отметку входит снимок state и HTML панели.
-- Хранение: `chrome.storage.local` (`eshlogIndex` + куски `eshlog:<matchId>:<n>` по 200 записей), последние 5 партий; Alt+L сохраняет JSON, Alt+M ставит отметку, Alt+T / «Send to Telegram» шлёт журнал в Telegram-бот (с версии 0.3.0: `recorder.sendTelegram()` → сообщение `esh-tg-send` → `background.js`).
+- Хранение: `chrome.storage.local` (`eshlogIndex` + куски `eshlog:<matchId>:<n>` по 200 записей), последние 5 партий; Alt+L сохраняет JSON, Alt+M ставит отметку, Alt+T / «Send Log» шлёт журнал в Telegram-бот разработчика (с версии 0.3.0: `recorder.sendTelegram()` → сообщение `esh-tg-send` → `background.js`).
 - Разбор: `node tools/log-timeline.js файл.json [--all] [--from s] [--to s]`.
 - Объём: около 75 КБ на ход, партия — единицы МБ (поэтому `unlimitedStorage`).
 - `me()`/`hasPriority()` исправлены: «я» запоминается по первой руке с открытыми картами; приоритет = мой `priorityPlayerId` и `pendingAction.type === 'PRIORITY'`.
