@@ -7,6 +7,8 @@
 // 2. In any chat (`.es-chat-log .es-msg-t`, the text is plain), a received message (not `.es-msg-mine`) with a link
 //    to a table gets a "Join" button:
 //    React Router is moved with history.pushState + popstate, as in board-menu.js.
+// 3. An incoming DM with such a link (socket `DM_MESSAGE`, forwarded by hook.js) also shows a toast bottom right,
+//    next to the site's "<name> sent you a message": "<name> invites you to a table", "Join" and a hide button, 60 s.
 window.EndstepFriendInvite = (() => {
   const BTN_ATTR = 'data-esh-invite';
   const JOIN_CLASS = 'esh-join';
@@ -207,7 +209,78 @@ window.EndstepFriendInvite = (() => {
     addJoinButtons();
   }
 
+  // --- invite toast for the invited side ---
+  // The site shows "<name> sent you a message" as `[data-testid="toast"]` in a fixed column bottom right
+  // (`div.fixed.bottom-20…flex.flex-col`); our toast goes into the same column (or one of our own in the same place)
+  // and stays TOAST_MS (paused while hovered), with "Join" and a close button.
+  const TOAST_MS = 60000;
+  const seenMessages = new Set();
+  let myName = null;
+
+  function loadMe() {
+    api('/auth/me').then((j) => { myName = (j && j.user && j.user.username) || null; }).catch(() => {});
+  }
+
+  function toastColumn() {
+    const site = document.querySelector('[data-testid="toast"]')?.parentElement?.parentElement;
+    if (site) return site;
+    let own = document.querySelector('.esh-toasts');
+    if (!own) {
+      own = el('div', 'esh-toasts');
+      document.body.append(own);
+    }
+    return own;
+  }
+
+  function showInviteToast(from, path) {
+    const wrap = el('div', 'pt-2 pointer-events-none esh-inv-toast-wrap');
+    const t = el('div', 'relative flex items-center gap-2.5 px-3.5 py-2.5 border border-border-default rounded-lg shadow-lg bg-elevated/95 backdrop-blur-md text-sm text-text-primary pointer-events-auto esh-inv-toast');
+    t.setAttribute('role', 'status');
+    t.setAttribute('data-esh-invite-toast', path);
+    const icon = el('span', 'esh-inv-toast-ic', '✉');
+    icon.setAttribute('aria-hidden', 'true');
+    const text = el('span', 'flex-1 min-w-0 break-words font-serif leading-snug', `${from} invites you to a table`);
+    const join = el('button', JOIN_CLASS, 'Join');
+    join.type = 'button';
+    const close = el('button', 'esh-inv-toast-x', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Hide');
+    close.title = 'Hide';
+    t.append(icon, text, join, close);
+    wrap.append(t);
+    toastColumn().append(wrap);
+
+    let left = TOAST_MS;
+    let started = Date.now();
+    let timer = null;
+    // the site's column is React's: when its own toast goes, the column may go with ours inside — move ours back
+    const keep = setInterval(() => { if (!wrap.isConnected) toastColumn().append(wrap); }, 300);
+    const hide = () => { clearTimeout(timer); clearInterval(keep); wrap.remove(); };
+    const run = () => { started = Date.now(); timer = setTimeout(hide, left); };
+    t.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
+    t.addEventListener('mouseleave', run);
+    join.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hide(); goTo(path); });
+    close.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hide(); });
+    run();
+  }
+
+  function onSocketMessage(e) {
+    const d = e.data;
+    if (e.source !== window || !d || !d.__betterEndstep || d.dir !== 'in' || !d.msg || d.msg.type !== 'DM_MESSAGE') return;
+    const m = d.msg.payload && d.msg.payload.message;
+    if (!m || seenMessages.has(m.id)) return;
+    seenMessages.add(m.id);
+    const from = (m.from && m.from.username) || '';
+    if (!from || from === myName) return; // my own message (sent from another tab)
+    const link = String(m.body || '').match(LINK_RE);
+    if (!link || location.pathname === link[1]) return;
+    // let the site draw its "sent you a message" toast first, so ours lands in the same column
+    setTimeout(() => showInviteToast(from, link[1]), 300);
+  }
+
   function init() {
+    window.addEventListener('message', onSocketMessage);
+    loadMe();
     const start = () => {
       scan();
       let queued = false;

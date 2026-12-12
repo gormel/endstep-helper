@@ -114,6 +114,8 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   (`[{id, username, since, online, activity: {kind}}]`), сортировка онлайн → ник, поиск по нику. «Invite» → `POST /api/messages/with/<userId> {body}`
   с текстом `Join my table "<имя>": <origin>/join/<invite_code>` (код из `GET /api/lobbies/<id>` → `invite_code`, запасной — `.es-tbl-code`; без кода — `/lobby/<id>`).
   В чатах (`.es-chat-log li.es-msg .es-bubble > .es-msg-t`, текст без ссылок) к входящему сообщению (не `li.es-msg-mine`) со ссылкой `endstep.cc/join/…` или `/lobby/<uuid>` — кнопка `.esh-join` «Join» (pushState + popstate; с v0.8.1 только у приглашённого).
+  Тост приглашения (v0.8.2): на входящий `DM_MESSAGE` со ссылкой на стол (`from` ≠ я по `/api/auth/me`, путь ≠ текущий) — `[data-esh-invite-toast]` «<ник> invites you to a table» + «Join» + «×», 60 с (пауза при наведении),
+  в колонке тостов сайта (родитель родителя `[data-testid="toast"]`) или в своей `.esh-toasts` на том же месте; если колонку сайта убрали, тост переносится в свою.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).

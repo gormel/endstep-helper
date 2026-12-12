@@ -115,3 +115,17 @@ html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or
   color: #1a1209; background: #f0c060; border: 0; border-radius: 4px; vertical-align: middle;
 }
 .esh-join:hover { background: #ffd27a; }
+
+/* Invite toast (src/friend-invite.js): in the site's toast column or in our own in the same place. */
+.esh-toasts {
+  position: fixed; bottom: 5rem; right: max(1rem, env(safe-area-inset-right)); z-index: 200;
+  display: flex; flex-direction: column; pointer-events: none; width: 100%; max-width: min(24rem, calc(100vw - 2rem));
+}
+.esh-inv-toast { background: rgba(28, 22, 15, .96); border: 1px solid #6b5532; border-radius: 8px; color: #e8dcc6;
+  box-shadow: 0 10px 24px rgba(0,0,0,.5); animation: esh-toast-in .2s ease-out; }
+.esh-inv-toast .esh-join { margin: 0; }
+.esh-inv-toast-ic { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid #6b5532; color: #f0c060; font-size: 11px; line-height: 1; }
+.esh-inv-toast-x { flex: none; margin-left: 4px; background: none; border: 0; color: #8f7d5e; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.esh-inv-toast-x:hover { color: #e8dcc6; }
+@keyframes esh-toast-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
