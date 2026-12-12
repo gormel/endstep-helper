@@ -13,6 +13,8 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
 - Фронт: React + React Router, сборка Vite/rolldown, бандлы в `/assets/*-<hash>.js` (имена хэшируются, меняются при деплое).
   Код слегка минифицирован, читается. Полезные чанки: `useWebSocket-*.js` (протокол), `api-*.js`.
 - Глобалы страницы: `Howler`, `gsap`, `__REACT_DEVTOOLS_GLOBAL_HOOK__`; стора в `window` нет.
+- Сообщения (личка): `GET /api/messages/conversations`, `GET|POST /api/messages/with/<userId>` (`{body, replyToId?}`), `POST …/read`; `GET /api/friends/presence`.
+  Запросы — `fetch` с cookie (`credentials: include`), при 401 сайт делает `POST /api/auth/refresh` и повторяет. Приглашение в комнату — `/join/<CODE>` (маршрут `/join/:code`).
 - REST: `/api/auth/me`, `/api/decks`, `/api/folders`, `/api/lobbies`, `/api/queue`, `/api/friends`, `/api/tournaments/*`, `/api/ranked-draft`.
 - localStorage: префиксы `endstep:*` и `wr-*` (настройки доски, phase stops, auto-yield, размеры).
 - Маршруты: `/` (лобби), `/lobby/<uuid>`, `/game/<matchId>`.
@@ -107,6 +109,11 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Кнопка жмёт штатный «Yield to stack» (горячая клавиша `yieldToStack`, по умолчанию F3; переназначения сайт хранит в `localStorage['endstep:hotkeys:v1']` как `{id: {key, mod?, shift?, alt?}}`).
   Сайт шлёт `PASS_PRIORITY {yieldUntilStackEmpty: true}` (только при моём `PRIORITY` и непустом стеке), сервер пасует, пока стек не опустеет; останавливается, если соперник добавил в стек. Проверено 10.12.2026: 3 Lightning Bolt → одно действие, стек пуст.
   На мобильной раскладке стек — оверлей `aria-label="The stack — N items"`, туда кнопка не ставится.
+- `src/friend-invite.js` — `window.EndstepFriendInvite` (задача 13, v0.8.0): кнопка «Invite friend» рядом с «Add a bot» в строке свободных мест комнаты
+  (`.es-tbl-seat.es-tbl-open > .es-tbl-acts`, там же «Copy invite link»; видна хосту). Окно `.esh-inv-ov`: друзья из `GET /api/friends`
+  (`[{id, username, since, online, activity: {kind}}]`), сортировка онлайн → ник, поиск по нику. «Invite» → `POST /api/messages/with/<userId> {body}`
+  с текстом `Join my table "<имя>": <origin>/join/<invite_code>` (код из `GET /api/lobbies/<id>` → `invite_code`, запасной — `.es-tbl-code`; без кода — `/lobby/<id>`).
+  В чатах (`.es-chat-log li.es-msg .es-bubble > .es-msg-t`, текст без ссылок) к сообщению со ссылкой `endstep.cc/join/…` или `/lobby/<uuid>` — кнопка `.esh-join` «Join» (pushState + popstate).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
 - `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
