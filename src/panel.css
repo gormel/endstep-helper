@@ -74,3 +74,44 @@ html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or
 }
 .esh-resolve-stack:hover:not(:disabled) { background: #ffd27a; }
 .esh-resolve-stack:disabled { cursor: default; color: #8a7a5c; background: rgba(30, 24, 16, .9); border-color: #4a3a22; }
+
+/* Task 13: "Invite friend" modal (src/friend-invite.js). */
+.esh-inv-ov {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh;
+  background: rgba(0, 0, 0, .55);
+}
+.esh-inv-box {
+  width: 360px; max-width: calc(100vw - 24px); max-height: 70vh; display: flex; flex-direction: column;
+  background: rgba(20, 16, 12, 0.98); color: #e8dcc6;
+  border: 1px solid #6b5532; border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.6);
+  font: 13px/1.4 Inter, system-ui, sans-serif;
+}
+.esh-inv-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; }
+.esh-inv-title { font-size: 16px; font-weight: 600; color: #f0dcb0; }
+.esh-inv-x { background: none; border: 0; color: #a8946e; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.esh-inv-x:hover { color: #f0c060; }
+.esh-inv-search {
+  margin: 4px 14px 8px; padding: 7px 10px; border-radius: 6px;
+  background: rgba(0,0,0,.35); color: #e8dcc6; border: 1px solid #4a3a22; font: inherit; outline: none;
+}
+.esh-inv-search:focus { border-color: #c9a050; }
+.esh-inv-status { padding: 6px 14px 10px; color: #a8946e; }
+.esh-inv-status[hidden] { display: none; }
+.esh-inv-list { list-style: none; margin: 0; padding: 0 6px 10px; overflow: auto; }
+.esh-inv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; }
+.esh-inv-row:hover { background: rgba(255, 220, 150, .06); }
+.esh-inv-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.esh-inv-dot { width: 8px; height: 8px; border-radius: 50%; background: #5a4c38; flex: none; }
+.esh-inv-row[data-online="true"] .esh-inv-dot { background: #5fd16b; box-shadow: 0 0 5px #5fd16b; }
+.esh-inv-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.esh-inv-act { color: #8f7d5e; font-size: 11px; white-space: nowrap; }
+.esh-inv-send { flex: none; }
+
+/* "Join" next to a chat message with a table link. */
+.esh-join {
+  display: inline-block; margin: 4px 0 0 6px; padding: 2px 10px; cursor: pointer;
+  font: 600 11px/1.5 Inter, system-ui, sans-serif; letter-spacing: .03em;
+  color: #1a1209; background: #f0c060; border: 0; border-radius: 4px; vertical-align: middle;
+}
+.esh-join:hover { background: #ffd27a; }

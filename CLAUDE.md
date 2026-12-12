@@ -140,8 +140,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Стек: `[role="region"][aria-label="The Stack"]` (`data-stack-panel`, `data-zone="stack-display"`, `data-stack-mode="floating"`), заголовок `[data-stack-titlebar]` —
   грип `.wr-zone-grip`, `div.flex-1` со слотом `[data-panel-node="title"]`, `div` со слотом `[data-panel-node="actions"]`; тело `[data-stack-body]`, элементы
   `[data-stack-item-id][data-stack-item-kind]` (`aria-label="Stack item N: <имя>"`) в `[data-stack-track] > [data-stack-slot]`. Мобильный оверлей — `aria-label="The stack — N items"`.
+  `stack-resolve.js` без изменений работает (проверено 13.12.2026).
 - Поле: `.wr-bf-tile`, `.wr-bf-lift`, `card-slot(-tapped)`, `wr-pt-plate`, `wr-commander-crown` (`[data-testid="commander-crown"]`), стопки `[data-stack][data-stack-slot]`.
-  Выбор атакующих в коде остался прежним (`title="Attack target"`, `aria-label="Attack <имя>"`, `.frame-attacker`, `combat-stage`), `data-player-anchor` в коде больше нет.
+  Выбор атакующих не изменился (`title="Attack target"`, `aria-label="Attack <имя>"`, `.frame-attacker`, `combat-stage`), `attack-pick.js` работает (проверено 13.12.2026); `data-player-anchor` больше нет.
 - Команд-зона игрока: кнопка `aria-label="View command zone — <имя>, commander tax +N"` открывает окно «<имя>'s Command Zone», клик по карте — розыгрыш.
 - В Claude-in-Chrome JS-вывод с фрагментами кода сайта часто режется фильтром («Cookie/query string data»): извлекать списки классов/атрибутов/строк регулярками.
 
