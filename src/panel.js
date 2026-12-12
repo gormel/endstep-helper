@@ -5,8 +5,9 @@ window.EndstepPanel = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // The panel lives in the site's top menu: a "Helper" button in the header (.es-head .es-me)
-  // or, on the game screen where there is no header, in the top strip of the right rail,
-  // left of the fullscreen button.
+  // or, on the game screen where there is no header, at the top right of my battlefield,
+  // left of the board "Menu" button ([data-testid="board-menu-trigger"], since the December 2026 update;
+  // the fullscreen button moved into that menu). Older layout: left of the fullscreen button.
   // Clicking the button opens a dropdown under it.
   let btn, open = false;
 
@@ -57,10 +58,13 @@ window.EndstepPanel = (() => {
   // Put the button where the top menu is right now; move it when the page changes.
   function attach() {
     const headSlot = document.querySelector('header.es-head .es-me');
+    const boardMenu = document.querySelector('[data-testid="board-menu-trigger"]');
     const fullscreen = document.querySelector('button[aria-label$="fullscreen" i]');
     let parent, before, mode;
     if (headSlot) {
       parent = headSlot; before = headSlot.querySelector('.es-sup-btn') || headSlot.firstChild; mode = 'head';
+    } else if (boardMenu) {
+      parent = boardMenu.parentElement; before = boardMenu; mode = 'board';
     } else if (fullscreen) {
       parent = fullscreen.parentElement; before = fullscreen; mode = 'game';
     } else {

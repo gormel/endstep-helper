@@ -24,6 +24,15 @@
   font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
   background: rgba(30, 24, 16, .9); border: 1px solid #4a3a22; border-radius: 5px;
 }
+/* Since the December 2026 update: top right of my battlefield, left of the board "Menu" button
+   and of its hover label "Menu" (absolute, right-8 / right-11 on touch). */
+#esh-menu-btn[data-mode="board"] {
+  position: absolute; top: 4px; right: 6.5rem; z-index: 20;
+  height: 22px; margin: 0; padding: 0 8px;
+  font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  background: rgba(30, 24, 16, .9); border: 1px solid #4a3a22; border-radius: 5px;
+}
+@media (pointer: coarse) { #esh-menu-btn[data-mode="board"] { right: 8rem; } }
 #esh-panel .esh-body { padding: 8px; }
 #esh-panel .esh-turn { margin-bottom: 6px; font-weight: 600; }
 #esh-panel .esh-prio { margin-left: 6px; color: #1a1209; background: #f0c060; border-radius: 3px; padding: 0 4px; }

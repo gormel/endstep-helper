@@ -7,8 +7,10 @@
 //     Yes -> command zone, No -> it stays where it is (zone read from the game state).
 //   CR 903.9b, replacement effect: "... would be put into its owner's hand or library ... command zone instead."
 //     Yes -> command zone, No -> hand or library (the prompt does not say which one).
-// The site renders the buttons as `[data-zone="decision-surface"] .wr-ds-actions button`
-// with labels stringOptions[0..1] or "Yes"/"No" (hotkeys 1 and 2 stay as they are).
+// Since the December 2026 site update the choices are rows `.wr-ds-actions > .pk-row`: an empty
+// overlay `button.pk-row-hit` (aria-labelledby) plus the label in `.pk-row-label > span[id$="-label"]`.
+// Labels are stringOptions[0..1] or "Yes"/"No" (hotkeys 1 and 2 stay as they are).
+// Old layout (label text inside the button) is still handled.
 window.EndstepZonePrompt = (() => {
   const ZONE_NAMES = {
     graveyard: 'Graveyard', exile: 'Exile', hand: 'Hand', library: 'Library', command: 'Command zone'
@@ -45,21 +47,23 @@ window.EndstepZonePrompt = (() => {
     return { yes: opts[0], no: opts[1], newYes: ZONE_NAMES.command, newNo: stay };
   }
 
-  // Replace the text node that holds exactly `from` inside `btn`.
-  function relabel(btn, from, to) {
-    const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+  // Replace the text node that holds exactly `from` inside `el` (a choice row or a button).
+  // Only the text node changes, so React keeps updating the row and the click still answers.
+  function relabel(el, from, to) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const t = n.nodeValue.trim();
       if (t === to) return;
-      if (t === from) { n.nodeValue = to; btn.dataset.eshZoneLabel = to; return; }
+      if (t === from) { n.nodeValue = to; el.dataset.eshZoneLabel = to; return; }
     }
   }
+
+  const CHOICES = '[data-zone="decision-surface"] .pk-row, [data-zone="decision-surface"] button';
 
   function apply(state) {
     const l = labelsFor(state);
     if (!l) return;
-    const buttons = document.querySelectorAll('[data-zone="decision-surface"] button');
-    buttons.forEach((b) => { relabel(b, l.yes, l.newYes); relabel(b, l.no, l.newNo); });
+    document.querySelectorAll(CHOICES).forEach((b) => { relabel(b, l.yes, l.newYes); relabel(b, l.no, l.newNo); });
   }
 
   function init(S) {

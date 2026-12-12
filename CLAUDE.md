@@ -48,7 +48,7 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
 `pendingAction` — что сейчас решает игрок: `{type, message, promptVersion, min, max, cardOptions[], stringOptions[], sourceCardName, contextType}`.
 Типы: `PRIORITY` (cardOptions = что можно сыграть), `MULLIGAN` (stringOptions "Keep 7"/"Mulligan"), `CHOOSE_TARGETS`, `PAY_MANA`, `CHOOSE_CARDS`.
 `YES_NO` — вопрос да/нет: кнопки подписаны `stringOptions[0..1]` или «Yes»/«No», ответ `YES {stringValue}` либо `YES`/`NO`;
-рисуются в `[data-zone="decision-surface"] .wr-ds-actions` (горячие клавиши 1/2). Командир в команд-зону (Forge, из исходников):
+рисуются строками `[data-zone="decision-surface"] .wr-ds-actions > .pk-row` (горячие клавиши 1/2; разметка с 13.12.2026 — см. «Обновление сайта 13.12.2026»). Командир в команд-зону (Forge, из исходников):
 CR 903.9a — SBA, карта уже на кладбище/в изгнании, текст «<имя>: If a commander is in a graveyard or in exile … may put it into the command zone.»;
 CR 903.9b — замещение при уходе в руку/библиотеку («… hand or library … command zone instead»). Подписи меняет `src/zone-prompt.js`.
 
@@ -74,9 +74,11 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - `src/state.js` — `window.EndstepState`: снимок + дельты + события; `myId()`, `me()`, `opponents()`, `hasPriority()`, `playable()`.
 - `src/recorder.js` — `window.EndstepRecorder`: журнал для багов (см. ниже).
 - `src/panel.js` + `panel.css` — кнопка «Helper» в верхнем меню и выпадающая под ней панель (Alt+H), только видимая игроку информация.
-  Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`), в игре — перед кнопкой fullscreen (`data-mode="game"`).
+  Кнопку `#esh-menu-btn` ставит `attach()` по MutationObserver: в шапке — перед `.es-sup-btn` (`data-mode="head"`); в игре — перед кнопкой меню поля `[data-testid="board-menu-trigger"]`
+  (`data-mode="board"`, `position: absolute` в правом верхнем углу моего `zone-battlefield`, левее всплывающей подписи «Menu»; с v0.7.1); запасной вариант старой раскладки — перед кнопкой fullscreen (`data-mode="game"`).
   Панель: `.esh-body` (перерисовывается целиком при каждом изменении state) и `.esh-foot` (заметка `.esh-note` + `.esh-logbar` с кнопками журнала).
 - `src/zone-prompt.js` — `window.EndstepZonePrompt`: подписи кнопок вопроса о команд-зоне («Command zone» / зона, где карта останется).
+  Меняет текстовый узел подписи внутри `.pk-row` (кнопка `.pk-row-hit` пустая, ответ по клику не меняется); старая разметка (текст в `button`) тоже поддерживается (v0.7.1).
 - `src/board-menu.js` — `window.EndstepBoardMenu`: пункт «Main menu» в меню игры `[data-testid="board-menu-popup"]` (портал, рисуется заново при каждом открытии).
   Уходит в лобби `/` без выхода из аккаунта и без сдачи: `history.pushState` + `popstate` (React Router переходит без перезагрузки, проверено 10.12.2026); если экран игры остался, `location.assign('/')`.
   В лобби сайт сам показывает плашку «Your game» с «Back to game» / «Leave game» (последнее спрашивает про concede). На `/game/*` шапки нет, поэтому иначе в лобби не попасть.
@@ -105,13 +107,38 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Проверка синтаксиса: `node -e "new Function(fs.readFileSync(f,'utf8'))"` по файлам `src/`.
 - Панель можно проверять без браузера: jsdom (`npm i jsdom` во временной папке), `window.eval(panel.js)` и заглушки S/R.
 
-## Верхнее меню (проверено 10.12.2026)
+## Обновление сайта 13.12.2026 (новый экран матча)
+Анонс сайта: «New match screen and ranked drafts», переделан игровой UI (раскладка областей, подсказки, анимации), вкладка Limited с рейтинговыми драфтами.
+Бандлы переименованы (`main-*`, `GameView-*`, `boardCardClick-*`, `react-*`…), `game-src/` устарел (снимок 10.12.2026).
+- Раскладка: `.wr-game-root[data-testid="game-root"]` > `.wr-layout-root` из «листов» `.wr-leaf[data-leaf]`: `logArea`, `decision`, `autopass`, `plate:viewer`, `board`, `hand`, `phase`, `controls`
+  (`data-leaf-variant`, области можно переставлять — меню поля → Layout). Плашка игрока — `.wr-plate` (`data-plate-seat`), доски — `[data-board-seat]`, `[data-board-cell]`.
+- Правой рейки `aside.wr-rail-right` и кнопки «Enter fullscreen» на экране больше нет: fullscreen — пункт меню поля (`[data-testid="board-menu-popup"]`:
+  Show decklist, Auto-yields, Settings, Keyboard shortcuts, Enter fullscreen, Layout, Report a problem, Record a macro, Concede, + наш «Main menu»).
+- Кнопка меню поля `[data-testid="board-menu-trigger"]` — `absolute top-1 right-1` в моём `.zone-battlefield`, рядом `absolute top-1 right-8` подпись «Menu» (видна при наведении на поле).
+- В мультиплеере над досками строка видов (Triptych / Stacked / Focus / Equal), `[data-testid="turn-order"]` и «Reset» (`div.ml-auto`) — в 1×1 её может не быть.
+- Панель решения: `[data-zone="decision-surface"]` (`.pk-frame`, `data-state`: `priority`, `question`…, `data-prompt-surface`; у вопроса `role="dialog"`).
+  Заголовок `.pk-eyebrow`/`.pk-title`/`.pk-question`, источник — кнопка `aria-label="Preview <карта>"`.
+  Основная кнопка `.pk-primary` (пас: `.pk-pass`, подпись `.pk-primary-label` «Pass Priority», клавиша `[data-testid="kcap"]`), вторичные `.pk-secondary` (Undo: `[data-testid="undo-priority"]`), низ `.pk-footer`.
+  Варианты выбора (YES_NO и др.) — строки `.wr-ds-actions > .pk-row[data-kind="single"][data-emphasis="primary"|"default"]`:
+  внутри пустая кнопка-оверлей `button.pk-row-hit` (`aria-labelledby="<id>-label"`, `aria-keyshortcuts="1"`), подпись в `.pk-row-inner .pk-row-label > span#<id>-label`, клавиша — `kcap` рядом.
+  Кнопок с текстом «Yes»/«No» больше нет — поиск подписи только по `button` ломается (так сломалась задача 1).
+  Сайт озвучивает ответ строкой `[data-testid="decision-spoken"]` («Yes.» — по `stringOptions`).
+  Плавающая мана: пас подтверждается кнопкой «Pass and lose mana».
+- Стек: `[role="region"][aria-label="The Stack"]` (`data-stack-panel`, `data-zone="stack-display"`, `data-stack-mode="floating"`), заголовок `[data-stack-titlebar]` —
+  грип `.wr-zone-grip`, `div.flex-1` со слотом `[data-panel-node="title"]`, `div` со слотом `[data-panel-node="actions"]`; тело `[data-stack-body]`, элементы
+  `[data-stack-item-id][data-stack-item-kind]` (`aria-label="Stack item N: <имя>"`) в `[data-stack-track] > [data-stack-slot]`. Мобильный оверлей — `aria-label="The stack — N items"`.
+- Поле: `.wr-bf-tile`, `.wr-bf-lift`, `card-slot(-tapped)`, `wr-pt-plate`, `wr-commander-crown` (`[data-testid="commander-crown"]`), стопки `[data-stack][data-stack-slot]`.
+  Выбор атакующих в коде остался прежним (`title="Attack target"`, `aria-label="Attack <имя>"`, `.frame-attacker`, `combat-stage`), `data-player-anchor` в коде больше нет.
+- Команд-зона игрока: кнопка `aria-label="View command zone — <имя>, commander tax +N"` открывает окно «<имя>'s Command Zone», клик по карте — розыгрыш.
+- В Claude-in-Chrome JS-вывод с фрагментами кода сайта часто режется фильтром («Cookie/query string data»): извлекать списки классов/атрибутов/строк регулярками.
+
+## Верхнее меню (проверено 10.12.2026; на экране игры устарело — см. выше)
 - Вне игры: `header.es-head` → `a.es-brand`, `nav.es-nav` (ссылки `.es-nav-a`), справа `.es-me`: счётчик онлайна, кнопка Social `.es-so-btn`, `Support` `.es-sup-btn`, аватар `.es-av-btn`.
 - На `/game/*` шапки нет. Верх экрана — строка `aside.wr-rail-right > div.flex.justify-end` с кнопкой `aria-label="Enter fullscreen"` (в полноэкранном режиме `Exit fullscreen`).
 - Кнопка «Menu» игры (`[data-testid="board-menu-trigger"]`) стоит посреди поля, на краю зоны `zone-battlefield`, а не вверху.
 - Маршрут меняется без перезагрузки (React Router), поэтому вставленные элементы надо переставлять по MutationObserver.
 
-## Панель решения и приоритет (проверено 10.12.2026)
+## Панель решения и приоритет (проверено 10.12.2026; разметку панели см. «Обновление сайта 13.12.2026»)
 - Панель решения: `[data-zone="decision-surface"]` (`.wr-ds-active`, при срочности `data-urgent="true"`), кнопки в `.wr-ds-actions`.
   Кнопка паса: текст `PASS PRIORITY` (во время отправки `PASSING…`); в `textContent` к нему приклеена подпись клавиши: `Pass PrioritySpace`. Пока решает соперник: текст `WAITING <имя> is deciding.`, кнопок нет.
 - Счётчик хода: `.wr-turn-chip`, текст `YOUR TURN`/`OPP TURN` + `T<n>` + имя.
