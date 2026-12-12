@@ -4,7 +4,8 @@
 //    with a search by nickname. "Invite" sends the friend a direct message with the table link
 //    (POST /api/messages/with/<userId> {body}); the link is the site's invite link /join/<invite_code>
 //    (GET /api/lobbies/<id>), or /lobby/<id> if the table has no code.
-// 2. In any chat (`.es-chat-log .es-msg-t`, the text is plain), a message with a link to a table gets a "Join" button:
+// 2. In any chat (`.es-chat-log .es-msg-t`, the text is plain), a received message (not `.es-msg-mine`) with a link
+//    to a table gets a "Join" button:
 //    React Router is moved with history.pushState + popstate, as in board-menu.js.
 window.EndstepFriendInvite = (() => {
   const BTN_ATTR = 'data-esh-invite';
@@ -185,7 +186,9 @@ window.EndstepFriendInvite = (() => {
 
   function addJoinButtons() {
     for (const t of document.querySelectorAll('.es-chat-log .es-msg-t')) {
-      const m = (t.textContent || '').match(LINK_RE);
+      // Only for the invited side: my own messages (`li.es-msg-mine`) get no button.
+      const mine = !!t.closest('.es-msg-mine');
+      const m = mine ? null : (t.textContent || '').match(LINK_RE);
       const next = t.nextElementSibling;
       const has = next && next.classList.contains(JOIN_CLASS);
       if (!m) { if (has) next.remove(); continue; }
