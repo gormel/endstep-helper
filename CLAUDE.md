@@ -39,6 +39,9 @@ Chrome-расширение (Manifest V3) для https://endstep.cc: улучш�
   SPELL_RESOLVED, SPELL_REMOVED_FROM_STACK, ATTACKERS_DECLARED, COMBAT_ENDED; есть `message`, `playerName`, `phase`.
 - Также `GAME_OVER`, `GAME_GONE`, `ACTION_ERROR`, `ACTION_REFUSED`, `RESYNC`/`REFRESHED`.
 
+Вне игры: `in DM_MESSAGE {message: {id, from: {id, username}, to: {id, username}, body, createdAt}}` — личное сообщение (и входящее, и своё из другой вкладки); hook.js его пересылает.
+Тост сайта о нём — `[data-testid="toast"][data-toast-type="info"]` «<ник> sent you a message» в колонке `div.fixed.bottom-20.right-[…].z-[200].flex.flex-col` (колонка остаётся и без тостов).
+
 Игрок (`players[]`): `id` ("0"/"1"), `name`, `life`, `hand[]`, `handSize`, `librarySize`, `battlefield[]`, `graveyard[]`,
 `exile[]`, `commandZone`, `manaPool`, `poisonCounters`, `energyCounters`, `commanderDamage`, `commanderTax`, `hasMonarch`…
 Своего игрока определяем по руке без `faceDown`.
