@@ -56,9 +56,22 @@ CR 903.9b — замещение при уходе в руку/библиоте�
 - `PASS_PRIORITY` (+ `autoPass: "passUntil"`, `autoPassUntil: {mode: "prevEndStep"|"none", startTurn, startPhase}`)
 - `PLAY_CARD {cardId, autoPassAfter}`
 - `CHOOSE_TARGETS {targets: [cardId]}`
-- `AUTO_PAY`, `KEEP_HAND {keepHand}`, `YES {stringValue}` (выбор play/draw)
+- `AUTO_PAY`, `TAP_MANA {cardId}`, `USE_FLOATING_MANA {stringValue}`, `PAY_LIFE_PHYREXIAN`, `CANCEL` (оплата маны, см. ниже)
+- `KEEP_HAND {keepHand}`, `YES {stringValue}` (выбор play/draw)
 - `SET_PHASE_STOPS {phaseStopsMyTurn[], phaseStopsOppTurn[], autoPassUntil}`
 - `SET_AUTO_YIELDS {autoYieldAbilityKeys[], triggerAccept[], triggerDecline[], autoYieldsDisabled}`
+
+## Оплата маны и автотап (по коду клиента, 12.12.2026)
+- Розыгрыш: `PLAY_CARD` → сервер присылает `pendingAction.type = "PAY_MANA"` с полями `cardOptions` (источники, которыми можно платить),
+  `floatingMana`, `manaRestrictions`, `phyrexianMana`, `canAutoPay`, `cancelIsDecline`, `irreversiblySpent`, `canUndo`, `contextType` (`mandatory_payment` — нельзя отменить).
+- Автотап делает **сервер (Forge)**: кнопка «Auto pay» / клавиша A (хоткей `autoPay`, контекст `payMana`, описание сайта «Let the engine pick a legal payment»)
+  шлёт `GAME_ACTION {type: "AUTO_PAY"}` без списка карт. Клиент не выбирает источники и не проверяет, хватает ли маны; блокирует кнопку только при `canAutoPay === false`.
+  Обработчики: `onAutoPay` в `GameView-*` (панель решения и клавиша), `MatchMobile-*` (мобильная), компонент оплаты в `handScale-*`.
+- Ручная оплата: клик по перманенту на поле во время `PAY_MANA`, если он в `validIds` выбора `context: "mana_payment"` → `TAP_MANA {cardId}`;
+  источники из `cardOptions`, которых нет на поле, панель оплаты показывает кнопками (`otherSources`); плавающая мана — `USE_FLOATING_MANA {stringValue: цвет}`.
+  Можно сначала потапать вручную, потом добить `AUTO_PAY` (в истории решений: «Paid with X, then automatically.»). Отмена — `CANCEL` (или `DECLINE` при `CHOOSE_MANA`).
+- Клиентских настроек «автоматически платить без вопроса» в коде нет: каждый `PAY_MANA` ждёт действия игрока.
+- С 13.12.2026 (новый экран): «Auto pay» и «Cancel» — в панели решения во время оплаты; Auto pay не срабатывает, если подходящей маны нет (кнопка видна, но ничего не происходит).
 
 ## DOM-якоря игрового экрана
 Классы `wr-*` (wr-game-grid, wr-rail-left/right, wr-phase-bar, wr-hand-card, wr-bf-tile, wr-turn-chip, wr-priority-badge,
