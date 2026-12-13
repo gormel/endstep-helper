@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Endstep",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Interface improvements and an in-game helper for endstep.cc",
   "content_scripts": [
     {
@@ -44,6 +44,6 @@
     "service_worker": "src/background.js"
   },
   "host_permissions": [
-    "https://api.telegram.org/*"
+    "https://esh-log.gremkil.workers.dev/*"
   ]
 }

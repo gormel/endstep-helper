@@ -23,8 +23,10 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - The note box above the log buttons adds a short description (up to 300 characters) to the saved or sent log;
   it is cleared after a successful Send Log.
 - **Alt+T** (or **Send Log**) sends the current match's log as a file to the developer's Telegram bot. Logs over 49 MB are sent gzipped.
-  The bot token and chat id are built in, encrypted, in `src/tg-secret.js`. To change the bot:
-  `node tools/tg-secret.js <bot-token> [chat-id]` (without chat-id, press Start in the bot first and the script finds the chat).
+  The log goes through a Cloudflare Worker (`worker/`), which holds the bot token and chat id as secrets:
+  `cd worker && npm i && npx wrangler login`, then `npx wrangler secret put TG_TOKEN` (and `TG_CHAT_ID`, `ESH_KEY`),
+  `npx wrangler deploy`; put the printed address and `ESH_KEY` into `LOG_URL`/`LOG_KEY` in `src/background.js` and the address into `host_permissions` in `manifest.json`.
+  To find the chat id: press Start in the bot, then `node tools/tg-secret.js <bot-token>` prints it.
   The key ships with the extension, so this hides the token from text search, not from someone who reads the code.
 - `node tools/log-timeline.js <file.json> [--all] [--from s] [--to s]` prints the log as a timeline with the rebuilt game state.
 
@@ -34,7 +36,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/state.js` rebuilds the game state from `GAME_STATE` / `GAME_DELTA` / `GAME_EVENT`.
 - `src/recorder.js` keeps the bug log, checks the panel against the server and exports the log.
 - `src/panel.js`, `src/panel.css` draw the helper panel.
-- `src/background.js` sends logs to Telegram; `src/tg-secret.js` is the encrypted bot token and chat id (made by `tools/tg-secret.js`).
+- `src/background.js` sends logs to the Worker; `worker/index.js` is the Worker that forwards them to Telegram.
 - `tools/log-timeline.js` prints a saved log as a timeline.
 - `src/board-menu.js` adds "Main menu" to the in-game menu: back to the lobby without conceding or signing out.
 - `src/stack-resolve.js` adds "Resolve stack" to the stack panel when it holds more than two items (runs the site's "Yield to stack", F3).

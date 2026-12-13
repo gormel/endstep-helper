@@ -1,0 +1,5 @@
+# Better Endstep log relay. Secrets: TG_TOKEN, TG_CHAT_ID, ESH_KEY (wrangler secret put <NAME>).
+name = "esh-log"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true

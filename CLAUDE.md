@@ -120,9 +120,10 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Тост приглашения (v0.8.2): на входящий `DM_MESSAGE` со ссылкой на стол (`from` ≠ я по `/api/auth/me`, путь ≠ текущий) — `[data-esh-invite-toast]` «<ник> invites you to a table» + «Join» + «×», 60 с (пауза при наведении),
   в колонке тостов сайта (родитель родителя `[data-testid="toast"]`) или в своей `.esh-toasts` на том же месте; если колонку сайта убрали, тост переносится в свою.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
-- `src/background.js` — service worker: отправка журнала в Telegram (`sendDocument`, >49 МБ — gzip).
-- `src/tg-secret.js` — токен бота и chat id, AES-256-GCM (ключ лежит рядом, перевёрнутый base64: это сокрытие от поиска, не защита).
-  Генерирует `node tools/tg-secret.js <token> [chatId]` (без chatId берёт последний чат из `getUpdates`). Расшифровывает `background.js`.
+- `src/background.js` — service worker: отправка журнала на Worker (`LOG_URL`, заголовок `X-ESH-Key` = `LOG_KEY`; >49 МБ — gzip). С v0.8.3 токена в расширении нет.
+- `worker/` — Cloudflare Worker `esh-log` (бесплатный план): `POST /?caption=…`, multipart с полем `document`; тело не разбирает, а потоком (`FixedLengthStream`) шлёт в `sendDocument?chat_id=…&caption=…`, отвечает JSON-ом Telegram.
+  Секреты `TG_TOKEN`, `TG_CHAT_ID`, `ESH_KEY` — только в Cloudflare (`npx wrangler secret put`), деплой `npx wrangler deploy` из `worker/`.
+- `tools/tg-secret.js` — старый генератор зашифрованного `src/tg-secret.js` (до v0.8.3); пригоден, чтобы узнать chat id через `getUpdates`.
 - `tools/log-timeline.js` — печать сохранённого журнала хронологией (читает и `.json.gz`, печатает `comment`).
 
 ## Как исследовать и тестировать

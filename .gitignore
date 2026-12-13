@@ -7,3 +7,7 @@ Thumbs.db
 
 # Snapshot of the endstep.cc client code for research; not committed, not part of the extension
 game-src/
+
+# Cloudflare Worker (worker/): local secrets and build cache
+worker/.dev.vars
+worker/.wrangler/
