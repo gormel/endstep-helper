@@ -125,6 +125,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   если число фиксировано (`min >= need`), Confirm скрыт (`html.esh-ac-hide-confirm`), при «одна или две цели»/«up to» остаётся (и Skip). Одну цель на доске (max 1) сайт отправляет сам — модуль её не трогает.
   Выбрано: `[data-card-id][aria-pressed="true"]` в окне или «N picked» в тексте панели решения. Оплата: на `PAY_MANA` один раз за `promptVersion` жмёт «Auto pay» (`button[aria-label^="Auto pay"]` → `AUTO_PAY`);
   панель оплаты скрыта CSS (`:has(Auto pay)`), пока нет `html.esh-ac-show-pay` — он ставится при `canAutoPay === false` (маны не хватает), `cancelIsDecline` (необязательный платёж «you may pay») и через 1,5 с, если подсказка не ушла.
+  Энергия (v0.9.1): «pay any amount of {E}» (Galvanic Discharge) — Forge спрашивает `CHOOSE_NUMBER` «amount of energy to pay» (`minValue`/`maxValue`, ответ `CHOOSE_NUMBER {numberValue}`),
+  потом переспрашивает `YES_NO` «Do you want to spend N Energy counter?» (тот же `sourceCardName`, `promptVersion` +1). Модуль отвечает Yes (клик по строке `.pk-row` «Yes» → `YES`), если перед этим я выбрал то же N для той же карты;
+  вопрос скрыт (`html.esh-ac-energy`, до 1,5 с). Необязательное «you may pay {E}» без выбора числа остаётся вопросом. Исходящие сообщения модуль слушает сам (`postMessage` хука, `dir: 'out'`).
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала на Worker (`LOG_URL`, заголовок `X-ESH-Key` = `LOG_KEY`; >49 МБ — gzip). С v0.8.3 токена в расширении нет.
 - `worker/` — Cloudflare Worker `esh-log` (бесплатный план): `POST /?caption=…`, multipart с полем `document`; тело не разбирает, а потоком (`FixedLengthStream`) шлёт в `sendDocument?chat_id=…&caption=…`, отвечает JSON-ом Telegram.

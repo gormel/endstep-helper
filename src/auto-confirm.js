@@ -9,6 +9,8 @@
 //    sources, GAME_ACTION AUTO_PAY), once per prompt. The payment panel is hidden meanwhile; it comes back if
 //    the server can't auto pay (canAutoPay === false), the payment is optional (cancelIsDecline: "you may pay")
 //    or the prompt is still there after FAIL_MS (not enough mana: the site ignores Auto pay).
+//  - energy: after I choose how much energy to pay (CHOOSE_NUMBER "amount of energy to pay"), Forge asks again
+//    "Do you want to spend N Energy counter?" (YES_NO); that is answered Yes by itself, hidden meanwhile.
 // Picked count: buttons `[data-card-id][aria-pressed="true"]` in the choice window, or "N picked" in the decision surface.
 // The site sends a single target (max 1) on the board by itself; the window still needs Confirm.
 // The setting is kept in chrome.storage.local (`eshAutoConfirm`), off by default.
@@ -116,10 +118,60 @@ window.EndstepAutoConfirm = (() => {
     btn.click();
   }
 
+  // --- Energy ---
+  // "Pay any amount of {E}" (Galvanic Discharge): Forge asks CHOOSE_NUMBER "amount of energy to pay", and after
+  // the answer asks YES_NO "Do you want to spend N Energy counter?" again. That second question is answered Yes
+  // when it follows my own choice of the same N for the same card; an optional "you may pay {E}" with no number
+  // chosen before stays a question.
+  let numberPrompt = null; // last CHOOSE_NUMBER about energy: {pv, source}
+  let energyChosen = null; // {pv, source, n} once I answered it
+
+  let energyKey = null;
+  let energyTimer = null;
+
+  function onMessage(dir, m) {
+    const p = m?.payload;
+    if (dir === 'out' && p?.type === 'CHOOSE_NUMBER' && numberPrompt && p.promptVersion === numberPrompt.pv) {
+      energyChosen = { ...numberPrompt, n: Number(p.numberValue) };
+    }
+  }
+
+  function energyQuestion() {
+    const pa = S?.state?.pendingAction;
+    if (pa?.type === 'CHOOSE_NUMBER' && /energy/i.test(pa.message || '')) {
+      numberPrompt = { pv: pa.promptVersion, source: pa.sourceCardName };
+    }
+    if (pa?.type !== 'YES_NO' || !energyChosen) return null;
+    const m = /spend (\d+) energy counter/i.exec(pa.message || '');
+    if (!m || Number(m[1]) !== energyChosen.n || pa.sourceCardName !== energyChosen.source) return null;
+    if (!(pa.promptVersion > energyChosen.pv && pa.promptVersion <= energyChosen.pv + 2)) return null;
+    return pa;
+  }
+
+  // The question is hidden (html.esh-ac-energy) while it is answered; shown again if it is still there after FAIL_MS.
+  function checkEnergy() {
+    const pa = enabled ? energyQuestion() : null;
+    const key = pa ? `${S.matchId}|e|${pa.promptVersion}` : null;
+    if (key !== energyKey) {
+      energyKey = key;
+      clearTimeout(energyTimer);
+      root.classList.toggle('esh-ac-energy', !!key);
+      if (key) energyTimer = setTimeout(() => root.classList.remove('esh-ac-energy'), FAIL_MS);
+    }
+    if (!pa || done.has(key)) return;
+    const row = [...(surface()?.querySelectorAll('.pk-row') || [])]
+      .find((r) => /^\s*\d*\s*yes\s*$/i.test(r.textContent));
+    const btn = row?.querySelector('button.pk-row-hit') || row?.querySelector('button');
+    if (!btn) return;
+    done.add(key);
+    btn.click();
+  }
+
   function check() {
     if (!S) return;
     checkChoice();
     checkPay();
+    checkEnergy();
   }
 
   // --- Switch ---
@@ -188,6 +240,10 @@ window.EndstepAutoConfirm = (() => {
       });
     } catch { /* extension reloaded */ }
     S.subscribe(soon);
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (e.source === window && d && d.__betterEndstep === true) onMessage(d.dir, d.msg);
+    });
     // A pick changes aria-pressed in the window or the "N picked" text on the board; clicks and keys cover both,
     // the observer catches the Confirm / Auto pay buttons appearing after the state.
     const late = () => { soon(); setTimeout(soon, 150); setTimeout(soon, 400); };
