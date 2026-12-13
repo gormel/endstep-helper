@@ -74,7 +74,7 @@ CR 903.9b — замещение при уходе в руку/библиоте�
   Обработчики: `onAutoPay` в `GameView-*` (панель решения и клавиша), `MatchMobile-*` (мобильная), компонент оплаты в `handScale-*`.
 - Ручная оплата: клик по перманенту на поле во время `PAY_MANA`, если он в `validIds` выбора `context: "mana_payment"` → `TAP_MANA {cardId}`;
   источники из `cardOptions`, которых нет на поле, панель оплаты показывает кнопками (`otherSources`); плавающая мана — `USE_FLOATING_MANA {stringValue: цвет}`.
-  Можно сначала потапать вручную, потом добить `AUTO_PAY` (в истории решений: «Paid with X, then automatically.»). Отмена — `CANCEL` (или `DECLINE` при `CHOOSE_MANA`).
+  Без нужной маны сервер присылает `canAutoPay: false` (кнопка Auto pay неактивна; проверено 13.12.2026). Можно сначала потапать вручную, потом добить `AUTO_PAY` (в истории решений: «Paid with X, then automatically.»). Отмена — `CANCEL` (или `DECLINE` при `CHOOSE_MANA`).
 - Клиентских настроек «автоматически платить без вопроса» в коде нет: каждый `PAY_MANA` ждёт действия игрока.
 - С 13.12.2026 (новый экран): «Auto pay» и «Cancel» — в панели решения во время оплаты; Auto pay не срабатывает, если подходящей маны нет (кнопка видна, но ничего не происходит).
 
@@ -119,6 +119,12 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   В чатах (`.es-chat-log li.es-msg .es-bubble > .es-msg-t`, текст без ссылок) к входящему сообщению (не `li.es-msg-mine`) со ссылкой `endstep.cc/join/…` или `/lobby/<uuid>` — кнопка `.esh-join` «Join» (pushState + popstate; с v0.8.1 только у приглашённого).
   Тост приглашения (v0.8.2): на входящий `DM_MESSAGE` со ссылкой на стол (`from` ≠ я по `/api/auth/me`, путь ≠ текущий) — `[data-esh-invite-toast]` «<ник> invites you to a table» + «Join» + «×», 60 с (пауза при наведении),
   в колонке тостов сайта (родитель родителя `[data-testid="toast"]`) или в своей `.esh-toasts` на том же месте; если колонку сайта убрали, тост переносится в свою.
+- `src/auto-confirm.js` — `window.EndstepAutoConfirm` (задача 16, v0.9.0): тоггл «Auto · Confirm & pay» под чипом Hold (`[data-testid="hold-priority-chip"]`, обёртка `div.@container.mt-2`; наш блок `[data-esh-autoconfirm]` сразу после неё, классы чипа: лампа, `label-up`).
+  Включён (`chrome.storage.local` `eshAutoConfirm`, класс `html.esh-autoconfirm-on`):
+  цели (`CHOOSE_TARGETS`) и выбор при поиске в библиотеке (`CHOOSE_TARGETS`/`CHOOSE_CARDS` с картами из библиотеки) уходят, как только выбрано `min(max, cardOptions.length)` — модуль жмёт штатный Confirm (`button.pk-primary` в окне `[role="dialog"][data-prompt-surface]` или в панели решения);
+  если число фиксировано (`min >= need`), Confirm скрыт (`html.esh-ac-hide-confirm`), при «одна или две цели»/«up to» остаётся (и Skip). Одну цель на доске (max 1) сайт отправляет сам — модуль её не трогает.
+  Выбрано: `[data-card-id][aria-pressed="true"]` в окне или «N picked» в тексте панели решения. Оплата: на `PAY_MANA` один раз за `promptVersion` жмёт «Auto pay» (`button[aria-label^="Auto pay"]` → `AUTO_PAY`);
+  панель оплаты скрыта CSS (`:has(Auto pay)`), пока нет `html.esh-ac-show-pay` — он ставится при `canAutoPay === false` (маны не хватает), `cancelIsDecline` (необязательный платёж «you may pay») и через 1,5 с, если подсказка не ушла.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала на Worker (`LOG_URL`, заголовок `X-ESH-Key` = `LOG_KEY`; >49 МБ — gzip). С v0.8.3 токена в расширении нет.
 - `worker/` — Cloudflare Worker `esh-log` (бесплатный план): `POST /?caption=…`, multipart с полем `document`; тело не разбирает, а потоком (`FixedLengthStream`) шлёт в `sendDocument?chat_id=…&caption=…`, отвечает JSON-ом Telegram.
@@ -150,6 +156,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Кнопок с текстом «Yes»/«No» больше нет — поиск подписи только по `button` ломается (так сломалась задача 1).
   Сайт озвучивает ответ строкой `[data-testid="decision-spoken"]` («Yes.» — по `stringOptions`).
   Плавающая мана: пас подтверждается кнопкой «Pass and lose mana».
+- Выбор целей (проверено 13.12.2026): на доске — панель решения `data-state="board"` («On the board», текст «N picked, 1 to 2», Confirm `.pk-primary`, Cancel), цель-игрок — клик по плашке (`aria-label="Target <имя>"`, id игроков отрицательные: -1, -2).
+  При `max: 1` сайт отправляет `CHOOSE_TARGETS {targets}` сразу по клику; при `max > 1` ждёт Confirm и по достижении max. Arc Trail — два отдельных `CHOOSE_TARGETS` (max 1), Electrolyze — один (min 1, max 2) + `CHOOSE_NUMBER` на распределение.
+  Поиск в библиотеке — окно `[role="dialog"][data-prompt-surface]` (`.wr-dialog-content`), всегда с Confirm (при min 0 до выбора подпись `Skip`); Demonic Tutor: `CHOOSE_TARGETS` min 1 max 1, Rampant Growth: min 0 max 1.
 - Стек: `[role="region"][aria-label="The Stack"]` (`data-stack-panel`, `data-zone="stack-display"`, `data-stack-mode="floating"`), заголовок `[data-stack-titlebar]` —
   грип `.wr-zone-grip`, `div.flex-1` со слотом `[data-panel-node="title"]`, `div` со слотом `[data-panel-node="actions"]`; тело `[data-stack-body]`, элементы
   `[data-stack-item-id][data-stack-item-kind]` (`aria-label="Stack item N: <имя>"`) в `[data-stack-track] > [data-stack-slot]`. Мобильный оверлей — `aria-label="The stack — N items"`.

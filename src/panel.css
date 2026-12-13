@@ -129,3 +129,8 @@ html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or
 .esh-inv-toast-x { flex: none; margin-left: 4px; background: none; border: 0; color: #8f7d5e; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .esh-inv-toast-x:hover { color: #e8dcc6; }
 @keyframes esh-toast-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+
+/* Auto confirm (src/auto-confirm.js): no Confirm when the pick count is fixed, no payment panel while auto paying. */
+html.esh-autoconfirm-on.esh-ac-hide-confirm [role="dialog"][data-prompt-surface] button.pk-primary,
+html.esh-autoconfirm-on.esh-ac-hide-confirm [data-zone="decision-surface"] button.pk-primary { display: none !important; }
+html.esh-autoconfirm-on:not(.esh-ac-show-pay) [data-zone="decision-surface"]:has(button[aria-label^="Auto pay"]) { visibility: hidden !important; }

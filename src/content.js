@@ -10,6 +10,7 @@
   window.EndstepAttackPick.init(S);
   window.EndstepStackResolve.init(S);
   window.EndstepFriendInvite.init();
+  window.EndstepAutoConfirm.init(S);
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
