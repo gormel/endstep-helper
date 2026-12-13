@@ -11,6 +11,8 @@
 //    or the prompt is still there after FAIL_MS (not enough mana: the site ignores Auto pay).
 //  - energy: after I choose how much energy to pay (CHOOSE_NUMBER "amount of energy to pay"), Forge asks again
 //    "Do you want to spend N Energy counter?" (YES_NO); that is answered Yes by itself, hidden meanwhile.
+//  - life as a cost: "Pay N life?" after activating a fetch land (life in the ability's cost) is answered Yes;
+//    a shock land's "you may pay 2 life" stays a question.
 // Picked count: buttons `[data-card-id][aria-pressed="true"]` in the choice window, or "N picked" in the decision surface.
 // The site sends a single target (max 1) on the board by itself; the window still needs Confirm.
 // The setting is kept in chrome.storage.local (`eshAutoConfirm`), off by default.
@@ -118,45 +120,75 @@ window.EndstepAutoConfirm = (() => {
     btn.click();
   }
 
-  // --- Energy ---
-  // "Pay any amount of {E}" (Galvanic Discharge): Forge asks CHOOSE_NUMBER "amount of energy to pay", and after
-  // the answer asks YES_NO "Do you want to spend N Energy counter?" again. That second question is answered Yes
-  // when it follows my own choice of the same N for the same card; an optional "you may pay {E}" with no number
-  // chosen before stays a question.
+  // --- Cost re-confirmations answered Yes ---
+  // Energy: "pay any amount of {E}" (Galvanic Discharge): Forge asks CHOOSE_NUMBER "amount of energy to pay", and after
+  // the answer asks YES_NO "Do you want to spend N Energy counter?" again. Answered Yes when it follows my own choice
+  // of the same N for the same card; an optional "you may pay {E}" with no number chosen before stays a question.
+  // Life: activating a fetch land ("{T}, Pay 1 life, Sacrifice …: …") is followed by YES_NO "Pay 1 life?". Answered Yes
+  // when the card I just played (PLAY_CARD) has "pay N life" in the cost of an ability (text before ":") or as an
+  // additional cost of a spell. A shock land asks the same "Pay 2 life?" right after PLAY_CARD, but there it is
+  // a choice ("you may pay 2 life. If you don't, it enters tapped") in the ability's effect, so it stays a question.
   let numberPrompt = null; // last CHOOSE_NUMBER about energy: {pv, source}
   let energyChosen = null; // {pv, source, n} once I answered it
+  let played = null;       // my last PLAY_CARD: {pv, name, lifeCosts: [N…]}
 
-  let energyKey = null;
-  let energyTimer = null;
+  let yesKey = null;
+  let yesTimer = null;
+
+  // Life amounts paid as a cost by this option (of the chosen ability, when the server listed several).
+  function lifeCosts(opt, abilityIndex) {
+    const list = opt?.playableAbilities || [];
+    const chosen = abilityIndex != null ? list.find((a) => a.index === abilityIndex) : null;
+    const costs = chosen ? [String(chosen.cost || '')]
+      : [...list.map((a) => String(a.cost || '')),
+        ...(opt?.abilities || []).map((t) => (/^[^(:]*:/.exec(String(t)) || [''])[0])];
+    const out = [];
+    for (const c of costs) for (const m of c.matchAll(/pay (\d+) life/gi)) out.push(Number(m[1]));
+    const extra = /additional cost to cast this spell,[^.]*pay (\d+) life/i
+      .exec([opt?.oracleText, ...(opt?.abilities || [])].join(' '));
+    if (extra) out.push(Number(extra[1]));
+    return out;
+  }
 
   function onMessage(dir, m) {
     const p = m?.payload;
-    if (dir === 'out' && p?.type === 'CHOOSE_NUMBER' && numberPrompt && p.promptVersion === numberPrompt.pv) {
+    if (dir !== 'out' || !p) return;
+    if (p.type === 'CHOOSE_NUMBER' && numberPrompt && p.promptVersion === numberPrompt.pv) {
       energyChosen = { ...numberPrompt, n: Number(p.numberValue) };
+    }
+    if (p.type === 'PLAY_CARD') {
+      const opt = (S?.state?.pendingAction?.cardOptions || []).find((c) => c.id === p.cardId);
+      played = opt ? { pv: p.promptVersion, name: opt.name, lifeCosts: lifeCosts(opt, p.abilityIndex) } : null;
     }
   }
 
-  function energyQuestion() {
+  const soonAfter = (pa, by) => by && pa.promptVersion > by.pv && pa.promptVersion <= by.pv + 2;
+
+  function autoYesQuestion() {
     const pa = S?.state?.pendingAction;
     if (pa?.type === 'CHOOSE_NUMBER' && /energy/i.test(pa.message || '')) {
       numberPrompt = { pv: pa.promptVersion, source: pa.sourceCardName };
     }
-    if (pa?.type !== 'YES_NO' || !energyChosen) return null;
-    const m = /spend (\d+) energy counter/i.exec(pa.message || '');
-    if (!m || Number(m[1]) !== energyChosen.n || pa.sourceCardName !== energyChosen.source) return null;
-    if (!(pa.promptVersion > energyChosen.pv && pa.promptVersion <= energyChosen.pv + 2)) return null;
-    return pa;
+    if (pa?.type !== 'YES_NO') return null;
+    const msg = pa.message || '';
+    let m = /spend (\d+) energy counter/i.exec(msg);
+    if (m && soonAfter(pa, energyChosen) && Number(m[1]) === energyChosen.n
+      && pa.sourceCardName === energyChosen.source) return pa;
+    m = /^\s*pay (\d+) life\?\s*$/i.exec(msg);
+    if (m && soonAfter(pa, played) && pa.sourceCardName === played.name
+      && played.lifeCosts.includes(Number(m[1]))) return pa;
+    return null;
   }
 
-  // The question is hidden (html.esh-ac-energy) while it is answered; shown again if it is still there after FAIL_MS.
-  function checkEnergy() {
-    const pa = enabled ? energyQuestion() : null;
-    const key = pa ? `${S.matchId}|e|${pa.promptVersion}` : null;
-    if (key !== energyKey) {
-      energyKey = key;
-      clearTimeout(energyTimer);
-      root.classList.toggle('esh-ac-energy', !!key);
-      if (key) energyTimer = setTimeout(() => root.classList.remove('esh-ac-energy'), FAIL_MS);
+  // The question is hidden (html.esh-ac-yes) while it is answered; shown again if it is still there after FAIL_MS.
+  function checkAutoYes() {
+    const pa = enabled ? autoYesQuestion() : null;
+    const key = pa ? `${S.matchId}|y|${pa.promptVersion}` : null;
+    if (key !== yesKey) {
+      yesKey = key;
+      clearTimeout(yesTimer);
+      root.classList.toggle('esh-ac-yes', !!key);
+      if (key) yesTimer = setTimeout(() => root.classList.remove('esh-ac-yes'), FAIL_MS);
     }
     if (!pa || done.has(key)) return;
     const row = [...(surface()?.querySelectorAll('.pk-row') || [])]
@@ -171,7 +203,7 @@ window.EndstepAutoConfirm = (() => {
     if (!S) return;
     checkChoice();
     checkPay();
-    checkEnergy();
+    checkAutoYes();
   }
 
   // --- Switch ---

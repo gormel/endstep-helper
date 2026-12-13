@@ -127,7 +127,11 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   панель оплаты скрыта CSS (`:has(Auto pay)`), пока нет `html.esh-ac-show-pay` — он ставится при `canAutoPay === false` (маны не хватает), `cancelIsDecline` (необязательный платёж «you may pay») и через 1,5 с, если подсказка не ушла.
   Энергия (v0.9.1): «pay any amount of {E}» (Galvanic Discharge) — Forge спрашивает `CHOOSE_NUMBER` «amount of energy to pay» (`minValue`/`maxValue`, ответ `CHOOSE_NUMBER {numberValue}`),
   потом переспрашивает `YES_NO` «Do you want to spend N Energy counter?» (тот же `sourceCardName`, `promptVersion` +1). Модуль отвечает Yes (клик по строке `.pk-row` «Yes» → `YES`), если перед этим я выбрал то же N для той же карты;
-  вопрос скрыт (`html.esh-ac-energy`, до 1,5 с). Необязательное «you may pay {E}» без выбора числа остаётся вопросом. Исходящие сообщения модуль слушает сам (`postMessage` хука, `dir: 'out'`).
+  вопрос скрыт (`html.esh-ac-yes`, до 1,5 с). Необязательное «you may pay {E}» без выбора числа остаётся вопросом. Исходящие сообщения модуль слушает сам (`postMessage` хука, `dir: 'out'`).
+  Жизни (v0.9.2, проверено 13.12.2026): фетч (`PLAY_CARD` перманента на поле) → `YES_NO` «Pay 1 life?» (`canUndo: true`, `promptVersion` +1, тот же `sourceCardName`). Шокленд — тот же вопрос «Pay 2 life?» и с той же формой
+  (и из руки сразу после `PLAY_CARD`, и после фетча — тогда без `canUndo`), различить можно только по тексту карты: у опции в `PRIORITY.cardOptions` поле `abilities[]`
+  («{T}, Pay 1 life, Sacrifice …: …» против «As Hallowed Fountain enters, you may pay 2 life. If you don't, it enters tapped.»). Модуль отвечает Yes, если «pay N life» стоит в стоимости
+  (текст до «:», без напоминаний в скобках; при `abilityIndex` — `playableAbilities[].cost`) или в «As an additional cost to cast this spell, … pay N life»; шокленд остаётся вопросом.
 - `src/content.js` — связка, подсветка `.esh-playable` на картах руки, горячие клавиши Alt+H/L/M/T.
 - `src/background.js` — service worker: отправка журнала на Worker (`LOG_URL`, заголовок `X-ESH-Key` = `LOG_KEY`; >49 МБ — gzip). С v0.8.3 токена в расширении нет.
 - `worker/` — Cloudflare Worker `esh-log` (бесплатный план): `POST /?caption=…`, multipart с полем `document`; тело не разбирает, а потоком (`FixedLengthStream`) шлёт в `sendDocument?chat_id=…&caption=…`, отвечает JSON-ом Telegram.
