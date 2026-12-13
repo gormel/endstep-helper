@@ -23,6 +23,8 @@
    с v0.8.2 у приглашённого внизу справа, рядом с тостом сайта «… sent you a message», висит тост «<ник> invites you to a table» с «Join» и «×» (60 с, при наведении таймер стоит).
 14. [x] **Журналы в Telegram через Cloudflare Worker** — токен бота и chat id убраны из расширения (`src/tg-secret.js` удалён) и хранятся в секретах Worker'а `esh-log` (`worker/`, бесплатный план);
    `background.js` шлёт журнал на `esh-log.gremkil.workers.dev` с ключом `X-ESH-Key`, Worker пересылает его в `sendDocument` (v0.8.3).
+15. [x] **Сборка релиза по кнопке** — GitHub Actions `Release` (`.github/workflows/release.yml`), запуск вручную из `main`:
+   zip из `manifest.json` и `src/`, тег `v<version>` из манифеста, GitHub Release со списком изменений; если релиз этой версии уже есть — падает.
 
 ## Баги
 
