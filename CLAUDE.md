@@ -119,6 +119,13 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   В чатах (`.es-chat-log li.es-msg .es-bubble > .es-msg-t`, текст без ссылок) к входящему сообщению (не `li.es-msg-mine`) со ссылкой `endstep.cc/join/…` или `/lobby/<uuid>` — кнопка `.esh-join` «Join» (pushState + popstate; с v0.8.1 только у приглашённого).
   Тост приглашения (v0.8.2): на входящий `DM_MESSAGE` со ссылкой на стол (`from` ≠ я по `/api/auth/me`, путь ≠ текущий) — `[data-esh-invite-toast]` «<ник> invites you to a table» + «Join» + «×», 60 с (пауза при наведении),
   в колонке тостов сайта (родитель родителя `[data-testid="toast"]`) или в своей `.esh-toasts` на том же месте; если колонку сайта убрали, тост переносится в свою.
+  Звук (задача 17, v0.9.3): на тот же `DM_MESSAGE` сразу играет звук внимания сайта (`EndstepSound.play()`).
+- `src/sound.js` — `window.EndstepSound` (задача 17, v0.9.3). Звуки сайта (`AudioProvider-*.js`): файлы `/audio/<asset>.opus|.m4a`, слоты `{id, bus: ui|game|ambient, candidates}`;
+  настройки в `localStorage`: `endstep:audio:v1` `{master: .5, ui: .4, game: .6, ambient: .15, muted, ambientEnabled}` (умолчания), `endstep:audio:assignments:v1` (слот → asset, `__none__` = выкл., `import-…` = свой файл в IndexedDB `endstep-audio`),
+  `endstep:audio:gains:v1` (слот → множитель). Громкость сайта = master × шина × gain слота. Звук внимания — слот `ui.toastInfo` (`toast-info`): его сайт играет на своих уведомлениях
+  (`notify` в `main-*.js`: «игрок зашёл за стол», «игра началась», «<ник> sent you a message») при показе тоста или мигании заголовка; при нативном уведомлении и выключенных уведомлениях — нет.
+  Модуль играет asset слота (свой файл/`__none__` → `toast-info`) через `new Audio`, громкость = master × ui × наша «Invite sound» (`chrome.storage.local` `eshInviteVolume`, 0…2, по умолчанию 1), `muted` сайта — тишина.
+  Ползунок «Invite sound» с кнопкой ▶ — в панели Helper (`.esh-sound`, между игровой информацией и журналом).
 - `src/auto-confirm.js` — `window.EndstepAutoConfirm` (задача 16, v0.9.0): тоггл «Auto · Confirm & pay» под чипом Hold (`[data-testid="hold-priority-chip"]`, обёртка `div.@container.mt-2`; наш блок `[data-esh-autoconfirm]` сразу после неё, классы чипа: лампа, `label-up`).
   Включён (`chrome.storage.local` `eshAutoConfirm`, класс `html.esh-autoconfirm-on`):
   цели (`CHOOSE_TARGETS`) и выбор при поиске в библиотеке (`CHOOSE_TARGETS`/`CHOOSE_CARDS` с картами из библиотеки) уходят, как только выбрано `min(max, cardOptions.length)` — модуль жмёт штатный Confirm (`button.pk-primary` в окне `[role="dialog"][data-prompt-surface]` или в панели решения);

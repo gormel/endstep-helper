@@ -4,6 +4,7 @@
   const P = window.EndstepPanel;
   const R = window.EndstepRecorder;
   R.init(S);
+  window.EndstepSound.init();
   window.EndstepZonePrompt.init(S);
   window.EndstepBoardMenu.init();
   window.EndstepDeckSearch.init(S);

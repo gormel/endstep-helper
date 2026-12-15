@@ -43,6 +43,13 @@
 #esh-panel .esh-events li { margin: 1px 0; }
 .esh-playable { outline: 2px solid #5fd16b !important; outline-offset: -2px; border-radius: 6px; }
 html.esh-lib-search li[data-eligible="true"] > button[data-card-id]:not([aria-pressed="true"]) { outline: 2px solid #5fd16b !important; outline-offset: 0; opacity: 1; }
+/* "Invite sound" volume row (task 17). */
+#esh-panel .esh-sound { display: flex; align-items: center; gap: 6px; margin: 0 8px; padding: 6px 0 0; border-top: 1px solid #4a3a22; }
+#esh-panel .esh-sound[hidden] { display: none; }
+#esh-panel .esh-sound label { white-space: nowrap; }
+#esh-panel .esh-sound input { flex: 1; min-width: 0; accent-color: #f0c060; }
+#esh-panel .esh-sound-val { min-width: 34px; text-align: right; white-space: nowrap; }
+#esh-panel .esh-sound-test { background: #3a2d1a; color: #f0c060; border: 1px solid #6b5532; border-radius: 3px; padding: 0 6px; cursor: pointer; font: inherit; font-size: 10px; line-height: 16px; }
 #esh-panel .esh-foot { padding: 0 8px 8px; }
 #esh-panel .esh-foot[hidden] { display: none; }
 #esh-panel .esh-note { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; resize: vertical; min-height: 34px; background: #2a1f12; color: #e8dcc4; border: 1px solid #6b5532; border-radius: 3px; padding: 3px 5px; font: inherit; font-size: 11px; }

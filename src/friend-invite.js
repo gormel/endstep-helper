@@ -9,6 +9,7 @@
 //    React Router is moved with history.pushState + popstate, as in board-menu.js.
 // 3. An incoming DM with such a link (socket `DM_MESSAGE`, forwarded by hook.js) also shows a toast bottom right,
 //    next to the site's "<name> sent you a message": "<name> invites you to a table", "Join" and a hide button, 60 s.
+//    With it the site's attention sound plays (task 17, src/sound.js; volume "Invite sound" in the Helper panel).
 window.EndstepFriendInvite = (() => {
   const BTN_ATTR = 'data-esh-invite';
   const JOIN_CLASS = 'esh-join';
@@ -274,6 +275,7 @@ window.EndstepFriendInvite = (() => {
     if (!from || from === myName) return; // my own message (sent from another tab)
     const link = String(m.body || '').match(LINK_RE);
     if (!link || location.pathname === link[1]) return;
+    window.EndstepSound?.play();
     // let the site draw its "sent you a message" toast first, so ours lands in the same column
     setTimeout(() => showInviteToast(from, link[1]), 300);
   }

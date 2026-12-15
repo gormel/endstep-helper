@@ -16,7 +16,11 @@ window.EndstepPanel = (() => {
     if (!root) {
       root = document.createElement('div');
       root.id = 'esh-panel';
-      root.innerHTML = '<div class="esh-body"></div><div class="esh-foot" hidden>'
+      root.innerHTML = '<div class="esh-body"></div>'
+        + '<div class="esh-sound"><label for="esh-inv-vol" title="Volume of the sound played when a table invite arrives; also follows the site\'s master and interface volume and mute">Invite sound</label>'
+        + '<input type="range" id="esh-inv-vol" min="0" max="200" step="5"><span class="esh-small esh-sound-val"></span>'
+        + '<button type="button" class="esh-sound-test" title="Play the invite sound">&#9654;</button></div>'
+        + '<div class="esh-foot" hidden>'
         + '<textarea class="esh-note" rows="2" maxlength="300" spellcheck="false" placeholder="Note for the log: what went wrong (optional)"></textarea>'
         + '<div class="esh-logbar"></div></div>';
       root.hidden = true;
@@ -26,6 +30,7 @@ window.EndstepPanel = (() => {
       note = root.querySelector('.esh-note');
       logbar = root.querySelector('.esh-logbar');
       root.addEventListener('click', onBodyClick);
+      mountSound();
       // Typing a note must not reach the site's hotkeys (Space passes priority, A auto-pays…).
       for (const type of ['keydown', 'keyup', 'keypress']) note.addEventListener(type, (e) => e.stopPropagation());
       document.addEventListener('mousedown', (e) => {
@@ -35,6 +40,25 @@ window.EndstepPanel = (() => {
       new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
     }
     attach();
+  }
+
+  // "Invite sound" volume (task 17, src/sound.js): 0–200 %, 100 % = as loud as the site's info toast.
+  function mountSound() {
+    const Snd = window.EndstepSound;
+    const box = root.querySelector('.esh-sound');
+    if (!Snd) { box.hidden = true; return; }
+    const range = box.querySelector('input');
+    const val = box.querySelector('.esh-sound-val');
+    const show = (v) => {
+      range.value = String(Math.round(v * 100));
+      val.textContent = Math.round(v * 100) + '%' + (Snd.muted() ? ' · site muted' : '');
+    };
+    show(Snd.getVolume());
+    Snd.subscribe(show);
+    range.addEventListener('input', () => { val.textContent = range.value + '%'; });
+    range.addEventListener('change', () => { Snd.setVolume(range.value / 100); Snd.play(); });
+    box.querySelector('.esh-sound-test').addEventListener('click', (e) => { e.stopPropagation(); show(Snd.getVolume()); Snd.play(); });
+    for (const type of ['keydown', 'keyup', 'keypress']) range.addEventListener(type, (e) => e.stopPropagation());
   }
 
   let pending = false;
