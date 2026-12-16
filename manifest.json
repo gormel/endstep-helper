@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Endstep",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "description": "Interface improvements and an in-game helper for endstep.cc",
   "content_scripts": [
     {
@@ -46,6 +46,7 @@
     "service_worker": "src/background.js"
   },
   "host_permissions": [
-    "https://esh-log.gremkil.workers.dev/*"
+    "https://esh-log.gremkil.workers.dev/*",
+    "https://api.github.com/*"
   ]
 }

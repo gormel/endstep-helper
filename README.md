@@ -10,6 +10,10 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 
 After pulling changes, press the reload button on the extension's card in `chrome://extensions`, then reload the endstep.cc tab.
 
+When a newer [release](https://github.com/gormel/endstep-helper/releases) is out, the Helper button shows a "new" badge,
+and the dropdown has a line with "Download" (the release zip) and "What's new" (the release page).
+Unzip the download over the extension folder and reload the extension as above. The check runs at most every 6 hours.
+
 ## Bug log
 
 The extension records each match so a bug can be replayed step by step:
@@ -37,7 +41,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/recorder.js` keeps the bug log, checks the panel against the server and exports the log.
 - `src/panel.js`, `src/panel.css` draw the helper panel.
 - `src/sound.js` plays the site's attention sound on an incoming table invite; its volume is the "Invite sound" slider in the helper panel.
-- `src/background.js` sends logs to the Worker; `worker/index.js` is the Worker that forwards them to Telegram.
+- `src/background.js` sends logs to the Worker and checks for a newer GitHub Release; `worker/index.js` is the Worker that forwards them to Telegram.
 - `tools/log-timeline.js` prints a saved log as a timeline.
 - `src/board-menu.js` adds "Main menu" to the in-game menu: back to the lobby without conceding or signing out.
 - `src/stack-resolve.js` adds "Resolve stack" to the stack panel when it holds more than two items (runs the site's "Yield to stack", F3).

@@ -13,6 +13,10 @@
   window.EndstepFriendInvite.init();
   window.EndstepAutoConfirm.init(S);
 
+  // New version check: now and every hour (background.js caches the GitHub answer for 6 hours).
+  P.checkUpdate();
+  setInterval(() => P.checkUpdate(), 3600 * 1000);
+
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
     const d = e.data;

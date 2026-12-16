@@ -243,3 +243,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Подсказки по ходу на основе `pendingAction` и видимой доски; авто-действия через штатные `GAME_ACTION`.
 - Учёт маны (земли без tapped + manaPool) против `manaCost` карт из `playable()`.
 - История партий / статистика.
+
+## Проверка новой версии (задача 18, v0.10.0)
+- `background.js`: сообщение `esh-update-check {force?}` → `{current, latest, page, zip, available}`. Источник — `GET https://api.github.com/repos/gormel/endstep-helper/releases/latest`
+  (`tag_name` `v<версия>`, zip — ассет `endstep-helper-<версия>.zip` из workflow Release). Кэш `chrome.storage.local` `eshUpdate` на 6 ч, после ошибки повтор через 30 мин (лимит API без токена — 60 запросов/ч).
+- `panel.js`: `checkUpdate()` (из `content.js` при загрузке и раз в час), `showUpdate()` — класс `esh-has-update` у `#esh-menu-btn` (бейдж «new» через `::after`) и блок `.esh-update` над `.esh-body`.
+- Бейдж появится, только когда версия релиза больше версии в манифесте: после поднятия версии в `main` до запуска Release индикации нет.

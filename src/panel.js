@@ -16,7 +16,7 @@ window.EndstepPanel = (() => {
     if (!root) {
       root = document.createElement('div');
       root.id = 'esh-panel';
-      root.innerHTML = '<div class="esh-body"></div>'
+      root.innerHTML = '<div class="esh-update" hidden></div><div class="esh-body"></div>'
         + '<div class="esh-sound"><label for="esh-inv-vol" title="Volume of the sound played when a table invite arrives; also follows the site\'s master and interface volume and mute">Invite sound</label>'
         + '<input type="range" id="esh-inv-vol" min="0" max="200" step="5"><span class="esh-small esh-sound-val"></span>'
         + '<button type="button" class="esh-sound-test" title="Play the invite sound">&#9654;</button></div>'
@@ -31,6 +31,7 @@ window.EndstepPanel = (() => {
       logbar = root.querySelector('.esh-logbar');
       root.addEventListener('click', onBodyClick);
       mountSound();
+      showUpdate(update);
       // Typing a note must not reach the site's hotkeys (Space passes priority, A auto-pays…).
       for (const type of ['keydown', 'keyup', 'keypress']) note.addEventListener(type, (e) => e.stopPropagation());
       document.addEventListener('mousedown', (e) => {
@@ -96,7 +97,7 @@ window.EndstepPanel = (() => {
       if (open) setOpen(false);
       return;
     }
-    if (!btn) btn = makeButton();
+    if (!btn) { btn = makeButton(); showUpdate(update); }
     if (btn.parentElement !== parent || btn.nextSibling !== before) parent.insertBefore(btn, before);
     btn.dataset.mode = mode;
     if (open) place();
@@ -180,6 +181,34 @@ window.EndstepPanel = (() => {
     </div>`;
   }
 
+  // New version (task 18): background.js compares the latest GitHub Release with the installed version.
+  // The menu button gets a "new" badge, the dropdown a line with links to the release zip and its notes.
+  let update = null;
+  function showUpdate(u) {
+    update = u;
+    const on = !!u?.available;
+    btn?.classList.toggle('esh-has-update', on);
+    if (btn) btn.title = 'Better Endstep (Alt+H)' + (on ? ` · version ${u.latest} is available` : '');
+    const box = root?.querySelector('.esh-update');
+    if (!box) return;
+    box.hidden = !on;
+    if (!on) return;
+    const link = (href, text, title) => href
+      ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">${esc(text)}</a>` : '';
+    box.innerHTML = `<span>New version <b>${esc(u.latest)}</b> <span class="esh-small">(you have ${esc(u.current)})</span></span>
+      ${link(u.zip, 'Download', 'Unzip over the extension folder, then press reload on the extension card in chrome://extensions and reload this tab')}
+      ${link(u.page, 'What\'s new', 'Release page on GitHub')}`;
+  }
+
+  function checkUpdate(force) {
+    try {
+      chrome.runtime.sendMessage({ type: 'esh-update-check', force: !!force }, (u) => {
+        if (chrome.runtime.lastError || !u || u.error) return;
+        showUpdate(u);
+      });
+    } catch { /* extension reloaded: this page's script is orphaned */ }
+  }
+
   let lastArgs = null;
   function render(S, R) {
     lastArgs = [S, R];
@@ -207,5 +236,5 @@ window.EndstepPanel = (() => {
       <ul class="esh-events">${evs.map((e) => `<li><span class="esh-small">${esc(e.type)}</span> ${esc(e.text)}</li>`).join('')}</ul>`;
   }
 
-  return { render, toggle, flash, saveLog: () => saveLog(lastArgs?.[1]), sendTelegram: () => sendTelegram(lastArgs?.[1]) };
+  return { render, toggle, flash, checkUpdate, saveLog: () => saveLog(lastArgs?.[1]), sendTelegram: () => sendTelegram(lastArgs?.[1]) };
 })();

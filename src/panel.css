@@ -33,6 +33,10 @@
   background: rgba(30, 24, 16, .9); border: 1px solid #4a3a22; border-radius: 5px;
 }
 @media (pointer: coarse) { #esh-menu-btn[data-mode="board"] { right: 8rem; } }
+#esh-menu-btn.esh-has-update::after { content: "new"; margin-left: 4px; padding: 0 3px; border-radius: 3px; background: #5fd16b; color: #10200f; font-size: 9px; font-weight: 700; line-height: 12px; text-transform: uppercase; }
+#esh-panel .esh-update { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 8px 0; padding: 5px 7px; border: 1px solid #3f7a45; border-radius: 3px; background: #17301a; }
+#esh-panel .esh-update[hidden] { display: none; }
+#esh-panel .esh-update a { color: #5fd16b; font-weight: 600; text-decoration: underline; }
 #esh-panel .esh-body { padding: 8px; }
 #esh-panel .esh-turn { margin-bottom: 6px; font-weight: 600; }
 #esh-panel .esh-prio { margin-left: 6px; color: #1a1209; background: #f0c060; border-radius: 3px; padding: 0 4px; }
