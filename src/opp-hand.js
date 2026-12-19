@@ -10,6 +10,7 @@ window.EndstepOppHand = (() => {
   let pop = null;   // open popup
   let openFor = null; // player id shown in it
   let anchor = null;  // hand cell it was opened from
+  let shown = '';     // what the popup shows now: it is rebuilt only when this changes
 
   function plateOf(el) { return el.closest('.wr-plate'); }
   function playerOfPlate(plate) {
@@ -27,8 +28,9 @@ window.EndstepOppHand = (() => {
   function mark() {
     for (const cell of handCells()) {
       const p = playerOfPlate(plateOf(cell));
-      if (!p) { cell.removeAttribute('data-esh-known'); cell.classList.remove('esh-oh-cell'); continue; }
-      cell.classList.add('esh-oh-cell');
+      // An attribute, not a class: React rewrites className of the cell on re-render.
+      if (!p) { cell.removeAttribute('data-esh-known'); cell.removeAttribute('data-esh-oh'); continue; }
+      if (!cell.hasAttribute('data-esh-oh')) cell.setAttribute('data-esh-oh', '');
       const n = S.knownHand(p.id).length;
       if (n) { if (cell.getAttribute('data-esh-known') !== String(n)) cell.setAttribute('data-esh-known', String(n)); }
       else cell.removeAttribute('data-esh-known');
@@ -39,7 +41,7 @@ window.EndstepOppHand = (() => {
 
   function close() {
     pop?.remove();
-    pop = null; openFor = null; anchor = null;
+    pop = null; openFor = null; anchor = null; shown = '';
   }
 
   function el(tag, cls, text) {
@@ -54,6 +56,10 @@ window.EndstepOppHand = (() => {
     if (!p || !anchor?.isConnected) { close(); return; }
     const cards = S.knownHand(p.id);
     const size = +p.handSize || (p.hand || []).length;
+    // Rebuild only on a change: a rebuild between mousedown and mouseup swaps the × button and the click is lost.
+    const sig = JSON.stringify([p.name, size, cards]);
+    if (sig === shown) { place(); return; }
+    shown = sig;
     pop.replaceChildren();
     const head = el('div', 'esh-oh-head');
     head.append(el('span', 'esh-oh-title', `${p.name} — known in hand`), el('span', 'esh-oh-n', `${cards.length} of ${size}`));
@@ -126,7 +132,9 @@ window.EndstepOppHand = (() => {
       requestAnimationFrame(() => { queued = false; mark(); });
     };
     S.subscribe(later);
-    const start = () => new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    // Mutations inside our popup are ours: reacting to them would rebuild it every frame.
+    const onMut = (list) => { if (list.some((m) => !pop || !pop.contains(m.target))) later(); };
+    const start = () => new MutationObserver(onMut).observe(document.body, { childList: true, subtree: true });
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
   }
 

@@ -150,8 +150,8 @@ html.esh-autoconfirm-on.esh-ac-hide-confirm [data-zone="decision-surface"] butto
 html.esh-autoconfirm-on:not(.esh-ac-show-pay) [data-zone="decision-surface"]:has(button[aria-label^="Auto pay"]),
 html.esh-autoconfirm-on.esh-ac-yes [data-zone="decision-surface"] { visibility: hidden !important; }
 /* Known cards in an opponent's hand (task 19, src/opp-hand.js). */
-.esh-oh-cell { cursor: pointer; position: relative; }
-.esh-oh-cell[data-esh-known]::after {
+[data-esh-oh] { cursor: pointer; position: relative; }
+[data-esh-oh][data-esh-known]::after {
   content: attr(data-esh-known); position: absolute; top: -5px; right: -7px;
   min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 7px;
   background: #f0c060; color: #1a1209; font: 700 9px/13px Inter, system-ui, sans-serif; text-align: center;
