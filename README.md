@@ -11,6 +11,9 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
   It uses only what the server already sends to you: the opponent's hand stays hidden.
 - **Playable cards highlighted** in your hand (off by default, "Highlight playable cards" in the Helper panel): cards the server lets you play
   that your untapped mana sources and mana pool can pay for, colors included. Approximate: cost reductions, commander tax, convoke, Treasures and the like are not counted.
+- **Known cards in the opponent's hand**: a click on the hand counter of an opponent's plate shows the cards that player revealed from hand
+  (Thoughtseize, reveal effects, cards returned to hand in view) and still holds; the counter carries a badge with their number.
+  Only what the game showed you; after cards go from that hand back to the library (Brainstorm, mulligan) the list is cleared.
 - **Auto · Confirm & pay** switch under Hold: spell and ability targets and library-search picks are sent as soon as enough are chosen,
   mana is paid with the site's Auto pay, and the energy and "Pay N life?" (fetch land) follow-up questions are answered for you.
   You are still asked when mana is short, a payment is optional, or a shock land offers to pay 2 life.

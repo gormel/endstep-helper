@@ -12,6 +12,7 @@
   window.EndstepStackResolve.init(S);
   window.EndstepFriendInvite.init();
   window.EndstepAutoConfirm.init(S);
+  window.EndstepOppHand.init(S);
 
   // New version check: now and every hour (background.js caches the GitHub answer for 6 hours).
   P.checkUpdate();

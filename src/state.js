@@ -35,6 +35,7 @@ window.EndstepState = (() => {
       matchId = m.matchId;
       myId = null;
       events.length = 0;
+      known.load(matchId);
     }
     if (dir === 'in' && m.type === 'GAME_STATE') {
       state = m.payload;
@@ -46,11 +47,106 @@ window.EndstepState = (() => {
       const e = m.payload || {};
       events.push({ t: Date.now(), type: e.type, text: e.message || '', raw: e });
       if (events.length > 300) events.shift();
+      known.onEvent(e);
     } else if (dir === 'in' && m.type === 'GAME_OVER') {
       events.push({ t: Date.now(), type: 'GAME_OVER', text: 'Game over' });
     }
+    if (dir === 'in' && state && (m.type === 'GAME_STATE' || m.type === 'GAME_DELTA')) known.onState();
     emit();
   }
+
+  // --- Known cards in opponents' hands (task 19) ---
+  // Only what the server showed this player: hidden hand cards come as "Hidden card" with placeholder ids
+  // (1010000000…), but reveals and zone changes carry the real card ids:
+  //   GAME_EVENT CARD_REVEALED {toZone: "Hand" (the zone shown), playerName: owner, cardIds[], cardNames[]}
+  //     (Thoughtseize: "Look at Forge AI's hand: …"; playerIndex there is not the owner);
+  //   pendingAction cards with zone "OpponentHand" (cardOptions / contextCards of the discard choice);
+  //   GAME_EVENT CARD_ZONE_CHANGE {cardId, cardName, fromZone, toZone, zoneOwnerIndex} — a hidden draw comes
+  //     as "a card: Library -> Hand" without id or name, a card leaving the hand with its real id.
+  // A known card is forgotten when it leaves the hand (cast, discarded, exiled…). Any card going from that hand
+  // back to the library (Brainstorm, mulligan, Timetwister) wipes the player's known cards: which ones went is unknown.
+  const known = (() => {
+    let byPlayer = {}; // playerId -> [{id, name, turn}] (id null when the server sent no id)
+    let gameId = null;
+    let key = null;
+    const save = () => { try { if (key) sessionStorage.setItem(key, JSON.stringify({ gameId, byPlayer })); } catch { /* storage off */ } };
+    const playerByName = (name) => (state?.players || []).find((p) => p.name === name) || null;
+    const turn = () => +(state?.turnNumber || 0) || null;
+    const isMe = (pid) => pid != null && String(pid) === String(api.myId());
+    const realName = (n) => typeof n === 'string' && n && n !== 'Hidden card';
+    function add(pid, id, name) {
+      if (pid == null || isMe(pid) || !realName(name)) return false;
+      const list = byPlayer[pid] || (byPlayer[pid] = []);
+      if (id != null && list.some((c) => c.id === id)) return false;
+      list.push({ id: id ?? null, name, turn: turn() });
+      return true;
+    }
+    function leave(pid, id, name) {
+      const list = byPlayer[pid];
+      if (!list?.length) return;
+      let i = id != null ? list.findIndex((c) => c.id === id) : -1;
+      if (i < 0 && realName(name)) i = list.findIndex((c) => c.id == null && c.name === name);
+      if (i >= 0) list.splice(i, 1);
+    }
+    return {
+      load(mid) {
+        key = 'eshKnownHand:' + mid;
+        byPlayer = {}; gameId = null;
+        try { const d = JSON.parse(sessionStorage.getItem(key) || 'null'); if (d) { byPlayer = d.byPlayer || {}; gameId = d.gameId ?? null; } } catch { /* ignore */ }
+      },
+      onEvent(e) {
+        if (e.gameId != null && e.gameId !== gameId) { // next game of the match
+          if (gameId != null) byPlayer = {};
+          gameId = e.gameId;
+          save();
+        }
+        let changed = false;
+        if (e.type === 'CARD_REVEALED' && /^hand$/i.test(e.toZone || '')) {
+          const p = playerByName(e.playerName);
+          if (!p || isMe(p.id)) return;
+          const names = e.cardNames?.length ? e.cardNames : e.cardName ? [e.cardName] : [];
+          const ids = e.cardIds || [];
+          const pid = String(p.id);
+          // The whole hand shown: it is exactly these cards.
+          if (names.length && names.length >= (+p.handSize || (p.hand || []).length)) byPlayer[pid] = [];
+          names.forEach((n, i) => add(pid, ids[i] ?? (i === 0 ? e.cardId : null), n));
+          changed = true;
+        } else if (e.type === 'CARD_ZONE_CHANGE' && e.zoneOwnerIndex != null) {
+          const pid = String(e.zoneOwnerIndex);
+          if (isMe(pid)) return;
+          if (/^hand$/i.test(e.fromZone || '')) {
+            if (/^library$/i.test(e.toZone || '')) byPlayer[pid] = [];
+            else leave(pid, e.cardId, e.cardName);
+            changed = true;
+          } else if (/^hand$/i.test(e.toZone || '') && e.cardId != null) {
+            // A card the player could see go into that hand (bounced, returned from the graveyard, revealed tutor):
+            // the server names it only then.
+            changed = add(pid, e.cardId, e.cardName);
+          }
+        }
+        if (changed) save();
+      },
+      // Cards of an opponent's hand shown in my choice (discard from a revealed hand).
+      onState() {
+        const pa = state.pendingAction;
+        let changed = false;
+        if (pa) {
+          const opps = api.opponents();
+          for (const c of [...(pa.cardOptions || []), ...(pa.contextCards || [])]) {
+            if (!/^opponenthand$/i.test(c?.zone || '')) continue;
+            const pid = c.ownerId != null ? String(c.ownerId) : opps.length === 1 ? String(opps[0].id) : null;
+            if (add(pid, c.id, c.name)) changed = true;
+          }
+        }
+        for (const p of state.players || []) {
+          const list = byPlayer[p.id];
+          if (list?.length && +p.handSize === 0 && !(p.hand || []).length) { byPlayer[p.id] = []; changed = true; }
+        }
+        if (changed) save();
+      },
+      list(pid) { return (byPlayer[String(pid)] || []).slice(); }
+    };
+  })();
 
   // --- Mana check (task 2) ---
   const COLORS = ['W', 'U', 'B', 'R', 'G'];
@@ -161,6 +257,8 @@ window.EndstepState = (() => {
       return !!(state && id != null && state.pendingAction?.type === 'PRIORITY'
         && String(state.priorityPlayerId) === id);
     },
+    // Cards an opponent showed from hand and still holds (task 19): [{id, name, turn}], oldest first.
+    knownHand(playerId) { return known.list(playerId); },
     // Cards the server currently lets me play (from pendingAction.cardOptions).
     playable() {
       const pa = state?.pendingAction;

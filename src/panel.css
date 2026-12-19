@@ -149,3 +149,27 @@ html.esh-autoconfirm-on.esh-ac-hide-confirm [role="dialog"][data-prompt-surface]
 html.esh-autoconfirm-on.esh-ac-hide-confirm [data-zone="decision-surface"] button.pk-primary { display: none !important; }
 html.esh-autoconfirm-on:not(.esh-ac-show-pay) [data-zone="decision-surface"]:has(button[aria-label^="Auto pay"]),
 html.esh-autoconfirm-on.esh-ac-yes [data-zone="decision-surface"] { visibility: hidden !important; }
+/* Known cards in an opponent's hand (task 19, src/opp-hand.js). */
+.esh-oh-cell { cursor: pointer; position: relative; }
+.esh-oh-cell[data-esh-known]::after {
+  content: attr(data-esh-known); position: absolute; top: -5px; right: -7px;
+  min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 7px;
+  background: #f0c060; color: #1a1209; font: 700 9px/13px Inter, system-ui, sans-serif; text-align: center;
+  pointer-events: none;
+}
+.esh-oh-pop {
+  position: fixed; z-index: 2147483001; max-width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 8px; background: rgba(20, 16, 12, 0.97); color: #e8dcc6;
+  border: 1px solid #6b5532; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.6);
+  font: 12px/1.4 Inter, system-ui, sans-serif;
+}
+.esh-oh-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.esh-oh-title { font-weight: 600; color: #f0c060; }
+.esh-oh-n { opacity: .7; flex: 1; }
+.esh-oh-x { background: none; border: 0; color: #e8dcc6; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.esh-oh-x:hover { color: #f0c060; }
+.esh-oh-empty { max-width: 260px; opacity: .75; }
+.esh-oh-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.esh-oh-card { margin: 0; width: 104px; }
+.esh-oh-card img { display: block; width: 104px; aspect-ratio: 63 / 88; border-radius: 5px; background: #2a2016; object-fit: cover; }
+.esh-oh-card figcaption { margin-top: 2px; font-size: 10px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -254,3 +254,18 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   Цветные символы сопоставляются разным источникам перебором, остальное — generic. Упрощения: X = 0, фирексийская оплачена жизнью, {2/W} как {W}, нет удешевлений, налога командира, convoke, Treasure и т.п. Карты не из руки и без манакоста не фильтруются.
 - Базовые земли приходят с пустым `oracleText`, цвет только из `subtypes` («Plains»); Sacred Foundry — `subtypes: ["Mountain","Plains"]`, `oracleText: "({T}: Add {R} or {W}.)"` (12.2026).
 - Тоггл «Highlight playable cards» в панели Helper, `chrome.storage.local` `eshHighlightPlayable`, по умолчанию выкл.; при выключенном `content.js` снимает `.esh-playable`. Рамка — снаружи карты (`outline-offset: 2px`): внутреннюю перекрывает картинка.
+
+## Известные карты в руке соперника (задача 19, v0.12.0)
+- Скрытая рука соперника в state: `"Hidden card"`, `faceDown: true`, id-заглушки по позиции (`1010000000…`), реальные id не приходят.
+- Реальные id и имена есть в событиях (проверено 20.12.2026, vs Bot, Thoughtseize):
+  `CARD_REVEALED {toZone: "Hand" (зона, откуда показаны), playerName: владелец, cardId, cardIds[], cardNames[], cardSetCodes?, message "Look at Forge AI's hand: …"}` — `playerIndex` тут не владелец (пришёл "0" у карт бота);
+  выбор сброса — `CHOOSE_CARDS` с `cardOptions`/`contextCards` в зоне `"OpponentHand"` (без `ownerId`);
+  `CARD_ZONE_CHANGE {cardId, cardName, fromZone, toZone, zoneOwnerIndex}` — уход из руки с реальным id (`Hand -> Graveyard`, `Hand -> Battlefield`), скрытый добор — `"a card: Library -> Hand"` без id и имени, спавн читом — `"a card: (created) -> Hand"`.
+  `zoneOwnerIndex` = `players[].id`. Также `DISCARD_LOG {cardId, playerName}`.
+- `state.js` (`known`): копит по игроку `[{id, name, turn}]`; полный показ руки (карт ≥ handSize) заменяет список; карта, ушедшая в руку соперника с именем (сервер называет её, только если видно), добавляется;
+  уход из руки — удаление по id (без id — по имени); любой `Hand -> Library` этого игрока стирает список; новая игра матча (другой `gameId`) — сброс; `handSize` 0 — сброс.
+  Хранится в `sessionStorage` `eshKnownHand:<matchId>` (переживает перезагрузку страницы). API: `knownHand(playerId)`.
+- Сайт сам показывает показанные карты (лог, «Reveals N», трекер `reveal-tracker`), но не следит, остались ли они в руке.
+- `src/opp-hand.js` — `window.EndstepOppHand`: плашка соперника `[data-leaf="plate:opponent"] .wr-plate` (своя — `plate:viewer`), имя — `.wr-player-nameplate[aria-label]`,
+  счётчики `.wr-tally-cell` (руки — `span` с `[data-zone-icon="hand"]` и `.sr-only` «cards in hand»; кладбище и изгнание — кнопки). Клик (capture) по счётчику руки соперника открывает попап `.esh-oh-pop`
+  с картинками сайта `/api/cards/image?name=<имя>&_v=2` (CSP `img-src 'self' … scryfall`), бейдж — атрибут `data-esh-known` + `::after`. Закрытие — ×, Esc, клик мимо.
