@@ -9,7 +9,6 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 - **Helper panel** (Helper button next to the board menu, Alt+H): turn, phase and step, whether you have priority,
   life, hand and library size, graveyard and exile of you and your opponents, untapped lands, storm count, cards playable right now, the stack and recent events.
   It uses only what the server already sends to you: the opponent's hand stays hidden.
-- **Playable cards highlighted** in your hand.
 - **Auto · Confirm & pay** switch under Hold: spell and ability targets and library-search picks are sent as soon as enough are chosen,
   mana is paid with the site's Auto pay, and the energy and "Pay N life?" (fetch land) follow-up questions are answered for you.
   You are still asked when mana is short, a payment is optional, or a shock land offers to pay 2 life.
