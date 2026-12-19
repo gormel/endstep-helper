@@ -9,6 +9,8 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 - **Helper panel** (Helper button next to the board menu, Alt+H): turn, phase and step, whether you have priority,
   life, hand and library size, graveyard and exile of you and your opponents, untapped lands, storm count, cards playable right now, the stack and recent events.
   It uses only what the server already sends to you: the opponent's hand stays hidden.
+- **Playable cards highlighted** in your hand (off by default, "Highlight playable cards" in the Helper panel): cards the server lets you play
+  that your untapped mana sources and mana pool can pay for, colors included. Approximate: cost reductions, commander tax, convoke, Treasures and the like are not counted.
 - **Auto · Confirm & pay** switch under Hold: spell and ability targets and library-search picks are sent as soon as enough are chosen,
   mana is paid with the site's Auto pay, and the energy and "Pay N life?" (fetch land) follow-up questions are answered for you.
   You are still asked when mana is short, a payment is optional, or a shock land offers to pay 2 life.
@@ -74,6 +76,6 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/board-menu.js` adds "Main menu" to the in-game menu: back to the lobby without conceding or signing out.
 - `src/stack-resolve.js` adds "Resolve stack" to the stack panel when it holds more than two items (runs the site's "Yield to stack", F3).
 - `src/auto-confirm.js` adds the "Auto" switch under Hold: targets and library picks are sent as soon as enough are chosen, and mana is auto paid.
-- `src/content.js` connects the parts and highlights playable cards in hand.
+- `src/content.js` connects the parts and highlights playable cards in hand (the mana check is `castable()` in `src/state.js`).
 
 The helper shows only information the server already sends to the player.

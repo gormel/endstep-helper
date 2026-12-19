@@ -241,7 +241,6 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 
 ## Идеи / TODO
 - Подсказки по ходу на основе `pendingAction` и видимой доски; авто-действия через штатные `GAME_ACTION`.
-- Учёт маны (земли без tapped + manaPool) против `manaCost` карт из `playable()`.
 - История партий / статистика.
 
 ## Проверка новой версии (задача 18, v0.10.0)
@@ -249,3 +248,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   (`tag_name` `v<версия>`, zip — ассет `endstep-helper-<версия>.zip` из workflow Release). Кэш `chrome.storage.local` `eshUpdate` на 6 ч, после ошибки повтор через 30 мин (лимит API без токена — 60 запросов/ч).
 - `panel.js`: `checkUpdate()` (из `content.js` при загрузке и раз в час), `showUpdate()` — класс `esh-has-update` у `#esh-menu-btn` (бейдж «new» через `::after`) и блок `.esh-update` над `.esh-body`.
 - Бейдж появится, только когда версия релиза больше версии в манифесте: после поднятия версии в `main` до запуска Release индикации нет.
+
+## Подсветка играбельных карт (задача 2, v0.11.0)
+- `state.js` `castable()`: `playable()` из руки, отфильтрованные по мане. Источники — свои незатапанные перманенты: земли (цвет по базовым подтипам и по `oracleText` «{T}: Add …», «any color» → WUBRG; земля без текста и подтипов → {C}; земля с текстом без «{T}: Add» — фетч — ничего), прочие с «{T}: Add» (существа без `hasSummoningSickness`), плюс `manaPool` (ключи — буквы или названия цветов: формат ключей не проверен, пул приходил пустым `{}`).
+  Цветные символы сопоставляются разным источникам перебором, остальное — generic. Упрощения: X = 0, фирексийская оплачена жизнью, {2/W} как {W}, нет удешевлений, налога командира, convoke, Treasure и т.п. Карты не из руки и без манакоста не фильтруются.
+- Базовые земли приходят с пустым `oracleText`, цвет только из `subtypes` («Plains»); Sacred Foundry — `subtypes: ["Mountain","Plains"]`, `oracleText: "({T}: Add {R} or {W}.)"` (12.2026).
+- Тоггл «Highlight playable cards» в панели Helper, `chrome.storage.local` `eshHighlightPlayable`, по умолчанию выкл.; при выключенном `content.js` снимает `.esh-playable`. Рамка — снаружи карты (`outline-offset: 2px`): внутреннюю перекрывает картинка.

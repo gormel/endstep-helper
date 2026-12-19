@@ -44,13 +44,22 @@
     if (e.code === 'KeyM') { e.preventDefault(); if (R.mark()) P.flash('Marked in the log'); }
   });
 
-  // Highlight hand cards the server says are playable (DOM: [data-hand-card-id]).
-  S.subscribe(() => {
-    const ids = new Set(S.playable().map((c) => String(c.id)));
+  // Highlight hand cards the server says are playable and the visible mana can pay for (DOM: [data-hand-card-id]).
+  // Off by default: the "Highlight playable cards" box in the Helper panel (chrome.storage.local eshHighlightPlayable).
+  let highlightOn = false;
+  const highlight = () => {
+    const ids = highlightOn ? new Set(S.castable().map((c) => String(c.id))) : new Set();
     document.querySelectorAll('[data-hand-card-id]').forEach((el) => {
       el.classList.toggle('esh-playable', ids.has(el.getAttribute('data-hand-card-id')));
     });
-  });
+  };
+  try {
+    chrome.storage.local.get('eshHighlightPlayable', (r) => { highlightOn = !!r?.eshHighlightPlayable; highlight(); });
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area === 'local' && 'eshHighlightPlayable' in ch) { highlightOn = !!ch.eshHighlightPlayable.newValue; highlight(); }
+    });
+  } catch { /* extension reloaded */ }
+  S.subscribe(highlight);
 
   // Library search limited to some cards: outline the eligible ones in the choice modal in green
   // (CSS on li[data-eligible="true"] under html.esh-lib-search, so it survives React re-renders).

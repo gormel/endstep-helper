@@ -20,6 +20,8 @@ window.EndstepPanel = (() => {
         + '<div class="esh-sound"><label for="esh-inv-vol" title="Volume of the sound played when a table invite arrives; also follows the site\'s master and interface volume and mute">Invite sound</label>'
         + '<input type="range" id="esh-inv-vol" min="0" max="200" step="5"><span class="esh-small esh-sound-val"></span>'
         + '<button type="button" class="esh-sound-test" title="Play the invite sound">&#9654;</button></div>'
+        + '<label class="esh-opt" title="Outline hand cards you can play now, checked against your untapped mana sources and mana pool (approximate: no cost reductions, commander tax, convoke, Treasures…)">'
+        + '<input type="checkbox" id="esh-hl-playable"> Highlight playable cards</label>'
         + '<div class="esh-foot" hidden>'
         + '<textarea class="esh-note" rows="2" maxlength="300" spellcheck="false" placeholder="Note for the log: what went wrong (optional)"></textarea>'
         + '<div class="esh-logbar"></div></div>';
@@ -31,6 +33,7 @@ window.EndstepPanel = (() => {
       logbar = root.querySelector('.esh-logbar');
       root.addEventListener('click', onBodyClick);
       mountSound();
+      mountHighlightToggle();
       showUpdate(update);
       // Typing a note must not reach the site's hotkeys (Space passes priority, A auto-pays…).
       for (const type of ['keydown', 'keyup', 'keypress']) note.addEventListener(type, (e) => e.stopPropagation());
@@ -60,6 +63,20 @@ window.EndstepPanel = (() => {
     range.addEventListener('change', () => { Snd.setVolume(range.value / 100); Snd.play(); });
     box.querySelector('.esh-sound-test').addEventListener('click', (e) => { e.stopPropagation(); show(Snd.getVolume()); Snd.play(); });
     for (const type of ['keydown', 'keyup', 'keypress']) range.addEventListener(type, (e) => e.stopPropagation());
+  }
+
+  // "Highlight playable cards" (task 2): chrome.storage.local `eshHighlightPlayable`, off by default; content.js reads it.
+  function mountHighlightToggle() {
+    const box = root.querySelector('#esh-hl-playable');
+    try {
+      chrome.storage.local.get('eshHighlightPlayable', (r) => { box.checked = !!r?.eshHighlightPlayable; });
+      chrome.storage.onChanged.addListener((ch, area) => {
+        if (area === 'local' && 'eshHighlightPlayable' in ch) box.checked = !!ch.eshHighlightPlayable.newValue;
+      });
+    } catch { /* extension reloaded */ }
+    box.addEventListener('change', () => {
+      try { chrome.storage.local.set({ eshHighlightPlayable: box.checked }); } catch { /* extension reloaded */ }
+    });
   }
 
   let pending = false;
@@ -221,7 +238,7 @@ window.EndstepPanel = (() => {
     const me = S.me();
     const lands = (me?.battlefield || []).filter((c) => c.types?.includes('Land'));
     const untapped = lands.filter((c) => !c.tapped).length;
-    const playable = S.playable();
+    const playable = S.castable();
     const evs = S.events.filter((e) => e.type !== 'ADD_LOG' || e.text).slice(-8).reverse();
 
     body.innerHTML = `
