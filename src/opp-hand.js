@@ -68,8 +68,8 @@ window.EndstepOppHand = (() => {
     x.addEventListener('click', close);
     head.append(x);
     pop.append(head);
-    if (!cards.length) {
-      pop.append(el('div', 'esh-oh-empty', 'No known cards. Cards show up here after the player reveals them from hand.'));
+    if (!size && !cards.length) {
+      pop.append(el('div', 'esh-oh-empty', 'The hand is empty.'));
     } else {
       const grid = el('div', 'esh-oh-grid');
       for (const c of cards) {
@@ -79,6 +79,13 @@ window.EndstepOppHand = (() => {
         img.src = '/api/cards/image?name=' + encodeURIComponent(c.name).replace(/%20/g, '+') + '&_v=2';
         fig.append(img, el('figcaption', null, c.turn ? `${c.name} · T${c.turn}` : c.name));
         fig.title = c.turn ? `${c.name} (seen on turn ${c.turn})` : c.name;
+        grid.append(fig);
+      }
+      // The rest of the hand face down, drawn like the site's face-down cards (--color-face-down-surface / -edge, "?").
+      for (let i = cards.length; i < size; i++) {
+        const fig = el('figure', 'esh-oh-card esh-oh-unknown');
+        fig.title = 'Unknown card';
+        fig.append(el('div', 'esh-oh-back', '?'), el('figcaption', null, 'Unknown'));
         grid.append(fig);
       }
       pop.append(grid);

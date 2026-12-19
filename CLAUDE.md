@@ -268,4 +268,6 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
 - Сайт сам показывает показанные карты (лог, «Reveals N», трекер `reveal-tracker`), но не следит, остались ли они в руке.
 - `src/opp-hand.js` — `window.EndstepOppHand`: плашка соперника `[data-leaf="plate:opponent"] .wr-plate` (своя — `plate:viewer`), имя — `.wr-player-nameplate[aria-label]`,
   счётчики `.wr-tally-cell` (руки — `span` с `[data-zone-icon="hand"]` и `.sr-only` «cards in hand»; кладбище и изгнание — кнопки). Клик (capture) по счётчику руки соперника открывает попап `.esh-oh-pop`
-  с картинками сайта `/api/cards/image?name=<имя>&_v=2` (CSP `img-src 'self' … scryfall`), бейдж — атрибут `data-esh-known` + `::after`. Закрытие — ×, Esc, клик мимо.
+  с картинками сайта `/api/cards/image?name=<имя>&_v=2` (CSP `img-src 'self' … scryfall`), бейдж — атрибут `data-esh-known` + `::after`, пометка счётчика — `data-esh-oh` (класс React затирает). Закрытие — ×, Esc, клик мимо.
+  Попап перестраивается только при изменении содержимого (иначе × подменяется между mousedown и mouseup и клик теряется), мутации внутри него наблюдатель пропускает (v0.12.1).
+  Неизвестные карты (handSize − известные) — рубашкой вверх `.esh-oh-back`, как закрытые карты сайта: картинки рубашки у сайта нет, он рисует блок `bg-face-down-surface border-face-down-edge` (`--color-face-down-surface: #2a1f14`, `--color-face-down-edge: #4a3d28`) со знаком «?» (v0.12.2).
