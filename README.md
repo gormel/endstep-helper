@@ -8,7 +8,7 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 
 - **Helper panel** (Helper button next to the board menu, Alt+H): turn, phase and step, whether you have priority,
   life, hand and library size, graveyard and exile of you and your opponents, untapped lands, storm count, cards playable right now, the stack and recent events.
-  It uses only what the server already sends to you: the opponent's hand stays hidden.
+  It uses only what the server already sends to you: of the opponent's hand you see only the cards the game revealed to you.
 - **Playable cards highlighted** in your hand (off by default, "Highlight playable cards" in the Helper panel): cards the server lets you play
   that your untapped mana sources and mana pool can pay for, colors included. Approximate: cost reductions, commander tax, convoke, Treasures and the like are not counted.
 - **Opponent's hand at a glance**: a click on the hand counter of an opponent's plate shows their whole hand:
