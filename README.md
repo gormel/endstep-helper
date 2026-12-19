@@ -80,6 +80,7 @@ and the player's keys and clicks on the game screen (nothing typed into chat). T
 - `src/board-menu.js` adds "Main menu" to the in-game menu: back to the lobby without conceding or signing out.
 - `src/stack-resolve.js` adds "Resolve stack" to the stack panel when it holds more than two items (runs the site's "Yield to stack", F3).
 - `src/auto-confirm.js` adds the "Auto" switch under Hold: targets and library picks are sent as soon as enough are chosen, and mana is auto paid.
+- `src/opp-hand.js` opens the opponent's hand on a click on their hand counter: cards they revealed and still hold, the rest face down (tracking is `knownHand()` in `src/state.js`).
 - `src/content.js` connects the parts and highlights playable cards in hand (the mana check is `castable()` in `src/state.js`).
 
 The helper shows only information the server already sends to the player.
