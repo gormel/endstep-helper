@@ -2,6 +2,35 @@
 
 Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface improvements and an in-game helper panel.
 
+## Features
+
+### In a game
+
+- **Helper panel** (Helper button next to the board menu, Alt+H): turn, phase and step, whether you have priority,
+  life, hand and library size, graveyard and exile of you and your opponents, untapped lands, storm count, cards playable right now, the stack and recent events.
+  It uses only what the server already sends to you: the opponent's hand stays hidden.
+- **Playable cards highlighted** in your hand.
+- **Auto · Confirm & pay** switch under Hold: spell and ability targets and library-search picks are sent as soon as enough are chosen,
+  mana is paid with the site's Auto pay, and the energy and "Pay N life?" (fetch land) follow-up questions are answered for you.
+  You are still asked when mana is short, a payment is optional, or a shock land offers to pay 2 life.
+- **Attack several creatures at one target**: with a planeswalker, battle or several opponents to attack, click the creatures first, then one target.
+- **Resolve stack** button on the stack panel when it holds more than two items (the site's "Yield to stack": stops if an opponent responds).
+- **Library search**: a search field by name, type and oracle text; legal cards outlined in green;
+  with a full selection, a click on another card swaps out the oldest pick.
+- **Commander zone prompt**: Yes / No are relabelled with where the commander actually goes.
+- **Main menu** in the in-game menu: back to the lobby without conceding or signing out.
+
+### In the lobby
+
+- **Invite friend** next to "Add a bot" at a table: friends list (online first) with a search; the invite goes to the friend as a direct message with the table link.
+- The invited friend gets a **Join** button in chat and a toast "<name> invites you to a table", with the site's notification sound
+  (its own "Invite sound" volume in the Helper panel).
+
+### Updates and bug reports
+
+- A **"new" badge** on the Helper button when a newer GitHub Release is out, with links to the zip and the release notes.
+- A **bug log** of each match that can be saved or sent to the developer (see [Bug log](#bug-log)).
+
 ## Install
 
 1. Open `chrome://extensions` and turn on Developer mode.
