@@ -116,6 +116,9 @@ wr-ds-* — панель решения), `zone-hand`, `zone-battlefield`, `card
   (`.es-tbl-seat.es-tbl-open > .es-tbl-acts`, там же «Copy invite link»; видна хосту). Окно `.esh-inv-ov`: друзья из `GET /api/friends`
   (`[{id, username, since, online, activity: {kind}}]`), сортировка онлайн → ник, поиск по нику. «Invite» → `POST /api/messages/with/<userId> {body}`
   с текстом `Join my table "<имя>": <origin>/join/<invite_code>` (код из `GET /api/lobbies/<id>` → `invite_code`, запасной — `.es-tbl-code`; без кода — `/lobby/<id>`).
+  Пометка уже приглашённых (v0.12.3): при открытии окна `GET /api/messages/conversations?limit=100` (`{conversations:[{user:{id,username}, lastMessage:{id,body,createdAt,fromMe}, …}], unreadTotal, nextCursor}`),
+  затем для друзей с беседой `GET /api/messages/with/<id>?limit=50` (`{messages:[{id, senderId, body, createdAt}], hasMore}`, по возрастанию), по 4 параллельно;
+  моё сообщение (`senderId` ≠ друг) со ссылкой на этот стол (`/lobby/<id>` или `/join/<код>`) → бейдж `.esh-inv-badge` «Invited», кнопка «Re-invite».
   В чатах (`.es-chat-log li.es-msg .es-bubble > .es-msg-t`, текст без ссылок) к входящему сообщению (не `li.es-msg-mine`) со ссылкой `endstep.cc/join/…` или `/lobby/<uuid>` — кнопка `.esh-join` «Join» (pushState + popstate; с v0.8.1 только у приглашённого).
   Тост приглашения (v0.8.2): на входящий `DM_MESSAGE` со ссылкой на стол (`from` ≠ я по `/api/auth/me`, путь ≠ текущий) — `[data-esh-invite-toast]` «<ник> invites you to a table» + «Join» + «×», 60 с (пауза при наведении),
   в колонке тостов сайта (родитель родителя `[data-testid="toast"]`) или в своей `.esh-toasts` на том же месте; если колонку сайта убрали, тост переносится в свою.

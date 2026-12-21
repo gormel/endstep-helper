@@ -4,6 +4,8 @@
 //    with a search by nickname. "Invite" sends the friend a direct message with the table link
 //    (POST /api/messages/with/<userId> {body}); the link is the site's invite link /join/<invite_code>
 //    (GET /api/lobbies/<id>), or /lobby/<id> if the table has no code.
+//    On open the DMs are checked (GET /api/messages/conversations, then /api/messages/with/<id> for friends with a
+//    conversation): a friend I already sent a link to this table is marked "Invited" (button "Re-invite").
 // 2. In any chat (`.es-chat-log .es-msg-t`, the text is plain), a received message (not `.es-msg-mine`) with a link
 //    to a table gets a "Join" button:
 //    React Router is moved with history.pushState + popstate, as in board-menu.js.
@@ -45,7 +47,39 @@ window.EndstepFriendInvite = (() => {
     const url = /^[A-Za-z0-9]{4,16}$/.test(code)
       ? `${location.origin}/join/${encodeURIComponent(code)}`
       : `${location.origin}/lobby/${id}`;
-    return { url, name: (lobby && lobby.name) || '' };
+    const paths = [`/lobby/${id}`];
+    if (/^[A-Za-z0-9]{4,16}$/.test(code)) paths.push(`/join/${code}`);
+    return { url, name: (lobby && lobby.name) || '', paths: paths.map((x) => x.toLowerCase()) };
+  }
+
+  // Friends (ids) whom I already sent a link to this table, by the DMs: only those with a conversation are read,
+  // the last THREAD_LIMIT messages of each, MAX_PARALLEL at a time.
+  const THREAD_LIMIT = 50;
+  const MAX_PARALLEL = 4;
+  async function invitedFriends(friendIds, paths) {
+    const conv = await api('/messages/conversations?limit=100');
+    const withDm = new Set(((conv && conv.conversations) || []).map((c) => c.user && c.user.id).filter(Boolean));
+    const ids = friendIds.filter((id) => withDm.has(id));
+    const found = new Set();
+    let i = 0;
+    const worker = async () => {
+      while (i < ids.length) {
+        const id = ids[i++];
+        try {
+          const t = await api(`/messages/with/${encodeURIComponent(id)}?limit=${THREAD_LIMIT}`);
+          const msgs = (t && t.messages) || (Array.isArray(t) ? t : []);
+          const hit = msgs.some((m) => {
+            const from = m.senderId ?? (m.from && m.from.id);
+            if (from === id) return false; // theirs, not mine
+            const l = String(m.body || '').match(LINK_RE);
+            return !!l && paths.includes(l[1].toLowerCase());
+          });
+          if (hit) found.add(id);
+        } catch (_) { /* skip this friend */ }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, ids.length) }, worker));
+    return found;
   }
 
   // Online first, then by name (case-insensitive).
@@ -117,6 +151,7 @@ window.EndstepFriendInvite = (() => {
     let friends = [];
     let link = null;
     const sent = new Set();
+    const invited = new Set(); // from the DMs, before this modal
 
     const render = () => {
       const q = search.value.trim().toLowerCase();
@@ -127,10 +162,14 @@ window.EndstepFriendInvite = (() => {
       for (const f of shown) {
         const li = el('li', 'esh-inv-row');
         li.dataset.online = f.online ? 'true' : 'false';
+        const was = invited.has(f.id) && !sent.has(f.id);
+        if (was) li.dataset.invited = 'true';
         const who = el('div', 'esh-inv-who');
         who.append(el('span', 'esh-inv-dot'), el('span', 'esh-inv-name', f.username));
+        if (was) who.append(el('span', 'esh-inv-badge', 'Invited'));
         who.append(el('span', 'esh-inv-act', activityText(f)));
-        const b = el('button', 'es-btn es-btn-outline es-btn-sm esh-inv-send', sent.has(f.id) ? 'Sent' : 'Invite');
+        const b = el('button', 'es-btn es-btn-outline es-btn-sm esh-inv-send', sent.has(f.id) ? 'Sent' : (was ? 'Re-invite' : 'Invite'));
+        if (was) b.title = 'Already invited to this table';
         b.type = 'button';
         b.disabled = sent.has(f.id);
         b.addEventListener('click', async () => {
@@ -160,7 +199,17 @@ window.EndstepFriendInvite = (() => {
       render();
     } catch (err) {
       status.textContent = `Could not load friends: ${err.message || err}`;
+      return;
     }
+    if (!friends.length) return;
+    const box0 = modal;
+    try {
+      if (!link) link = await tableLink();
+      const found = await invitedFriends(friends.map((f) => f.id), link.paths);
+      if (modal !== box0 || !found.size) return;
+      for (const id of found) invited.add(id);
+      render();
+    } catch (_) { /* no marks */ }
   }
 
   // --- button next to "Add a bot" ---

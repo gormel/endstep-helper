@@ -27,7 +27,7 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 
 ### In the lobby
 
-- **Invite friend** next to "Add a bot" at a table: friends list (online first) with a search; the invite goes to the friend as a direct message with the table link.
+- **Invite friend** next to "Add a bot" at a table: friends list (online first) with a search; the invite goes to the friend as a direct message with the table link. Friends already invited to this table (found in your DMs) are marked "Invited".
 - The invited friend gets a **Join** button in chat and a toast "<name> invites you to a table", with the site's notification sound
   (its own "Invite sound" volume in the Helper panel).
 

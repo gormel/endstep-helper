@@ -119,6 +119,7 @@ html.esh-deck-search-on input[type="search"][aria-label="Search cards by name or
 .esh-inv-row[data-online="true"] .esh-inv-dot { background: #5fd16b; box-shadow: 0 0 5px #5fd16b; }
 .esh-inv-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .esh-inv-act { color: #8f7d5e; font-size: 11px; white-space: nowrap; }
+.esh-inv-badge { flex: none; padding: 0 6px; border: 1px solid rgba(255, 200, 120, .45); border-radius: 9px; color: #e8c27a; font-size: 10px; line-height: 16px; text-transform: uppercase; letter-spacing: .04em; }
 .esh-inv-send { flex: none; }
 
 /* "Join" next to a chat message with a table link. */
