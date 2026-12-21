@@ -31,10 +31,9 @@ Chrome extension (Manifest V3) for [endstep.cc](https://endstep.cc): interface i
 - The invited friend gets a **Join** button in chat and a toast "<name> invites you to a table", with the site's notification sound
   (its own "Invite sound" volume in the Helper panel).
 
-### Updates and bug reports
+### Updates
 
 - A **"new" badge** on the Helper button when a newer GitHub Release is out, with links to the zip and the release notes.
-- A **bug log** of each match that can be saved or sent to the developer (see [Bug log](#bug-log)).
 
 ## Install
 
@@ -47,26 +46,6 @@ After pulling changes, press the reload button on the extension's card in `chrom
 When a newer [release](https://github.com/gormel/endstep-helper/releases) is out, the Helper button shows a "new" badge,
 and the dropdown has a line with "Download" (the release zip) and "What's new" (the release page).
 Unzip the download over the extension folder and reload the extension as above. The check runs at most every 6 hours.
-
-## Bug log
-
-The extension records each match so a bug can be replayed step by step:
-every game message sent and received (sign-in tickets and tokens are cut out), the decision panel's text and buttons each time they change,
-and the player's keys and clicks on the game screen (nothing typed into chat). The last 5 matches are kept and survive a page reload.
-
-- When the decision panel disagrees with the server (for example, the pass button is shown while the server is not waiting on you),
-  the moment is logged automatically and the panel shows "⚠ N logged".
-- **Alt+M** (or **Mark**) flags the current moment by hand, with a full snapshot.
-- **Alt+L** (or **Save log**) saves the current match as `endstep-log-<match>-<time>.json`.
-- The note box above the log buttons adds a short description (up to 300 characters) to the saved or sent log;
-  it is cleared after a successful Send Log.
-- **Alt+T** (or **Send Log**) sends the current match's log as a file to the developer's Telegram bot. Logs over 49 MB are sent gzipped.
-  The log goes through a Cloudflare Worker (`worker/`), which holds the bot token and chat id as secrets:
-  `cd worker && npm i && npx wrangler login`, then `npx wrangler secret put TG_TOKEN` (and `TG_CHAT_ID`, `ESH_KEY`),
-  `npx wrangler deploy`; put the printed address and `ESH_KEY` into `LOG_URL`/`LOG_KEY` in `src/background.js` and the address into `host_permissions` in `manifest.json`.
-  To find the chat id: press Start in the bot, then `node tools/tg-secret.js <bot-token>` prints it.
-  The key ships with the extension, so this hides the token from text search, not from someone who reads the code.
-- `node tools/log-timeline.js <file.json> [--all] [--from s] [--to s]` prints the log as a timeline with the rebuilt game state.
 
 ## Structure
 
